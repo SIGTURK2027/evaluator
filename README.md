@@ -205,7 +205,7 @@ python api_baseline.py --provider openrouter --model <model id> --data sigturk20
 ## Tests
 
 ```bash
-uvx --with huggingface_hub pytest tests
+uvx --with huggingface_hub --with httpx pytest tests
 ```
 
 ## License

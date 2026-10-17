@@ -5,7 +5,8 @@ Prompts come from evaluate.build_prompt, so they match a local `evaluate.py run`
 (temperature 0), no tools and no web search. --reasoning sets the level: off (the default), on (the model's
 own default, for models without effort levels) or an effort name the API accepts (minimal … max). A model that
 cannot switch reasoning off (some OpenRouter models, Gemini 3.x) needs a level and a larger --max-tokens.
-run_meta.json records the level, the tokens and the cost. The output has the evaluate.py prediction format, so
+run_meta.json records the level, the tokens, the cost, the SHA-256 of each task's question file and the
+evaluator commit. The output has the evaluate.py prediction format, so
 `evaluate.py score` scores it. V1 (--tasks V1) sends each image with its question; the image is resized like the
 local evaluator does (longest side 1024 px) and sent as JPEG.
 
@@ -22,9 +23,11 @@ import argparse
 import asyncio
 import base64
 import functools
+import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -166,6 +169,25 @@ async def run_task(provider, model, data_dir, task, out_dir, max_tokens, concurr
     return errors, thinking, used
 
 
+def provenance(data_dir, tasks):
+    """Question-file checksums and the evaluator commit (None outside a git checkout), for run_meta.json."""
+    files = {t: os.path.join(ev.v1_dir(ev.V1_SOURCE), "metadata.jsonl") if t in ev.VISION_TASKS
+             else os.path.join(data_dir, "questions", f"{t}.json") for t in tasks}
+    sums = {}
+    for t, path in files.items():
+        with open(path, "rb") as f:
+            sums[t] = hashlib.sha256(f.read()).hexdigest()
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        commit = subprocess.run(["git", "-C", here, "rev-parse", "HEAD"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "-C", here, "status", "--porcelain"], capture_output=True, text=True,
+                                    check=True).stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        commit, dirty = None, None
+    return {"question_sha256": sums, "evaluator_commit": commit, "evaluator_dirty": dirty}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", choices=sorted(KEY_ENV), required=True)
@@ -201,6 +223,7 @@ def main():
             "cost_usd": round(sum(costs), 4) if costs else None,
             "serving_providers": sorted({s for _, _, _, s in used if s}),
             "errors": errors,
+            **provenance(a.data, a.tasks),
             "run_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     meta_path = os.path.join(a.out, "run_meta.json")
     if os.path.exists(meta_path):  # a resumed run keeps the earlier passes' counts (tokens, cost) for the record
