@@ -1,0 +1,344 @@
+{
+ "task": "T1",
+ "task_name": "Kültürel Bilgi ve Referanslar",
+ "split": "sample",
+ "source": "questions.csv (T1)",
+ "items": [
+  {
+   "id": "raw-e7f8fda3bc324e85c6d2",
+   "subtask": "T1.1",
+   "language": "az",
+   "format": "completion",
+   "question": "Sadıq xocanın gərgin yaradıcılıq axtarışları keçən yüzilin ______ illərindən başlayır."
+  },
+  {
+   "id": "raw-dc8c4ca42d7e71ee4935",
+   "subtask": "T1.1",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Kitabın altıncı nəşrində hansı əvvəlki hissə olduğu kimi saxlanılmışdır?",
+   "options": [
+    "Türkoloji ədəbiyyatşünaslığın bütün yaradıcılıq tərcümeyi-halı",
+    "Kitabın altıncı nəşrinə əlavə edilmiş yeni yazılar",
+    "“Türk Ata” haqqında hökm və düşüncələr",
+    "İyirmi il əvvəlki beşinci nəşrə mənsub giriş"
+   ]
+  },
+  {
+   "id": "raw-a532316b1f0358daf070",
+   "subtask": "T1.1",
+   "language": "kk",
+   "format": "completion",
+   "question": "Экспедиция кезінде Қожа Ахмет Яссауи, Арыстан баб, Айша бибі, Есімхан және ______ мазарлары араланды."
+  },
+  {
+   "id": "raw-2b588c24f540fe91eaa1",
+   "subtask": "T1.1",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "Ақтоты Райымқұлова ханым ресми сапар аясында қай мекемеге барды?",
+   "options": [
+    "Түркі мәдениеті мен мұрасы қорының кеңсесіне",
+    "Қазақстан Республикасының Ұлттық жаратылыстану ғылымдары академиясына",
+    "Қазақстан Республикасының Ұлттық академиялық кітапханасына",
+    "Adebiportal.kz порталының редакциясына"
+   ]
+  },
+  {
+   "id": "q-8f04376f18b09605fa5275f4",
+   "subtask": "T1.1",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Sovyet folkloru bağlamında “skazı” ile “Novinı” arasındaki ayrım aşağıdakilerden hangisidir?",
+   "options": [
+    "“Skazı”, dinî folklor ve gelenekleri korur; “Novinı”, yalnızca Lenin, Kirov ve Gorki’nin ölümleri için yakılan ağıtları anlatır.",
+    "“Skazı”, sansür komitesinin metin ve dipnotlarda yaptığı düzeltmeleri ifade eder; “Novinı”, folklor araştırmacılarının görevlerini belirtir.",
+    "“Skazı”, mutlu Sovyet hayatını ve Stalin’in ülkeye katkılarını işler; “Novinı”, geleneksel kahramanlık destanı motiflerini kullanarak Stalin veya Çapayev gibi kahramanları anlatır.",
+    "“Skazı”, geleneksel kahramanlık destanı motifleriyle Stalin ve Çapayev’in kahramanlıklarını anlatır; “Novinı”, mutlu Sovyet hayatını ve Stalin’in ülkeye katkılarını işler."
+   ]
+  },
+  {
+   "id": "q-db6c1252014226e4ad58382f",
+   "subtask": "T1.1",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Tanzimat’ın ilanından sonra Osmanlı’da folklora yönelen ilk isimler olarak hangi üçlü anılır?",
+   "options": [
+    "İbrahim Şinasi, Ziya Gökalp ve Mehmet Fuad Köprülü",
+    "Namık Kemal, Ziya Paşa ve Mehmet Fuad Köprülü",
+    "İbrahim Şinasi, Namık Kemal ve Ziya Paşa",
+    "İbrahim Şinasi, Namık Kemal ve Ziya Gökalp"
+   ]
+  },
+  {
+   "id": "raw-cc38e5c50353e8437609",
+   "subtask": "T1.1",
+   "language": "ug",
+   "format": "completion",
+   "question": "ئابدۇلھەمىد قاراخان ئۇيغۇرلار ئۈچۈن ئۆزىنى تەرەققى قىلدۇرۇشنىڭ ئەڭ توغرا يولى يەنىلا ______ ئىكەنلىكىنى تەكىتلىدى."
+  },
+  {
+   "id": "raw-3334609bc2495945fa33",
+   "subtask": "T1.1",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "قەشقەر قايسى دەۋردە پۈتۈن تۈرك دۇنياسىنىڭ سىياسىي مەركىزى ھالىغا كەلگەن؟",
+   "options": [
+    "قاراخانىلار دۆلىتى قۇرۇلغاندىن كېيىن",
+    "مۇڭغۇل ئىستىلاسى دەۋرىدە",
+    "چىڭ سۇلالىسى ئىشغالى دەۋرىدە",
+    "سەئىدىيە دۆلىتى دەۋرىدە"
+   ]
+  },
+  {
+   "id": "raw-e93bf7140e675c287d5b",
+   "subtask": "T1.1",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Ushbu tadqiqotning asosiy mavzusi nima?",
+   "options": [
+    "O‘zbek xalqining an’anaviy marosimlari va urf-odatlarining tarixiy ildizlari, shakllanish bosqichlari hamda madaniy-ijtimoiy o‘zgarishlari",
+    "Inson tanasidagi suv miqdori va organizmdan suyuqlik ajralishi",
+    "Navro‘z va Mehrjon bayramlarini nishonlash tartibi",
+    "“Lazgi” va “Baxshichilik” festivallarining tarixiy ongni shakllantirishdagi roli"
+   ]
+  },
+  {
+   "id": "raw-c10b1b76b5d343550afa",
+   "subtask": "T1.1",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Pasajga ko‘ra, Termiz qadimgi davrlardan boshlab Markaziy Osiyoda qanday o‘rin tutgan?",
+   "options": [
+    "Faqat diniy ziyoratgohlardan biri",
+    "Faqat harbiy qo‘rg‘onlardan biri",
+    "Muhim siyosiy, iqtisodiy, madaniy va diniy markazlardan biri",
+    "Faqat qishloq xo‘jaligi markazlaridan biri"
+   ]
+  },
+  {
+   "id": "q-2aaa1214b4cb3aafdfdf57cf",
+   "subtask": "T1.2",
+   "language": "az",
+   "format": "mcqa",
+   "question": "S. Bədəlov “Təbriz bayatıları”ndan hansı folklor nümunəsini transliterasiya edib çapa təqdim etmişdi?",
+   "options": [
+    "“Hüsnü Pəri” dastanını",
+    "sayalar adlı bayatıları",
+    "“Nəcəf” dastanını",
+    "“Ənnəmlə mən” dastanını"
+   ]
+  },
+  {
+   "id": "raw-309cf70584317b4ce6e9",
+   "subtask": "T1.2",
+   "language": "az",
+   "format": "mcqa",
+   "question": "“Tarixdən dastana axan duyarlılıq” kitabının elmi redaktoru kimdir?",
+   "options": [
+    "Prof. Dr. Sadıq Kamal Tural",
+    "Türk dünyası oxucuları",
+    "Nihal Diclə",
+    "Prof. Dr. Sərab Daşdəmir"
+   ]
+  },
+  {
+   "id": "raw-28bb5ae7756c2f4e1584",
+   "subtask": "T1.2",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«Түркі мәдениеті және мұрасының амбассадоры» мәртебелі атағын қай ұйым тағайындады?",
+   "options": [
+    "Қазақстан Республикасының Ұлттық академиялық кітапханасы",
+    "Өзбекстан мен Қазақстан жазушыларының форумы",
+    "Түркі мәдениеті және мұрасы қоры",
+    "Adebiportal.kz порталы"
+   ]
+  },
+  {
+   "id": "raw-a3d6ffcb34c645ac737c",
+   "subtask": "T1.2",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«ХХ ғасыр басындағы Солтүстік Қазақстан: Алаш зиялыларының қоғамдық-саяси қызметі» атауындағы еңбек қандай басылым түрі ретінде сипатталған?",
+   "options": [
+    "Гранттық жоба",
+    "Баспасөз материалы",
+    "Мұрағаттық құжаттар және материалдар жинағы",
+    "Монографиялық еңбек"
+   ]
+  },
+  {
+   "id": "raw-b431dbbff598d3156e98",
+   "subtask": "T1.2",
+   "language": "tr",
+   "format": "completion",
+   "question": "Meddah ve Cellat adlı oyunun yazarı __________ olarak belirtilmiştir."
+  },
+  {
+   "id": "q-87286e906324cfc6274b3886",
+   "subtask": "T1.2",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Mustafa Özbaş’ın 2025’te Türkçeye çevirdiği kitabın özgün adı hangisidir?",
+   "options": [
+    "Folklore Rules: A Fun, Quick, and Useful Introduction to the Field of Academic Folklore Studies",
+    "Living Traditions: An Introduction to Cultural Expression",
+    "The Study of Folk Groups: Methods and Contexts",
+    "Folklore and Culture: A Practical Guide to Traditional Communities"
+   ]
+  },
+  {
+   "id": "raw-35c24b21ca5b5080b6e2",
+   "subtask": "T1.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "«تۈرەيىش» داستانىغا ئالاقىدار مەلۇماتلارنىڭ قايسى ئىككى مەنبەدىن ئېلىنغانلىقى تىلغا ئېلىنغان؟",
+   "options": [
+    "ئۇيغۇرلارنىڭ ئېغىز ئەدەبىياتى ۋە داستانلىرى",
+    "«تارىخىي جاھان گۇشا» ۋە «جامىئۇتتەۋارىخ»",
+    "«تارىخىي جاھان گۇشا» ۋە خىتايچە مەنبەلەر",
+    "«جامىئۇتتەۋارىخ» ۋە فارىسچە مەنبەلەر"
+   ]
+  },
+  {
+   "id": "raw-c477e19f16e3306c6c89",
+   "subtask": "T1.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "بايانغا ئاساسەن، ئوردۇ بالىق نېمە سۈپىتىدە قۇرۇلغان؟",
+   "options": [
+    "قىرغىز تۇپرىقىدىكى بىر قەلئە",
+    "ئورخۇن ۋادىسىدىكى بىر پايتەخت شەھەر",
+    "تۈركىستاندىكى بىر سودا بازىرى",
+    "ئاق تاغدىكى بىر مۇراسىم مەيدانى"
+   ]
+  },
+  {
+   "id": "raw-da6096f26ceb2823e3ed",
+   "subtask": "T1.2",
+   "language": "uz",
+   "format": "completion",
+   "question": "Pasajga ko‘ra, “Tarixi Buxoro” asarining muallifi — ______."
+  },
+  {
+   "id": "raw-d158e450e16f10f9b2f0",
+   "subtask": "T1.2",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Olov, quyosh va suvga sig‘inishga asoslangan marosimlar qaysi diniy an’analarga mansub deb tavsiflanadi?",
+   "options": [
+    "Sovet davri an’analari",
+    "Zardushtiy diniy an’analar",
+    "Qadimgi turkiy an’analar",
+    "Islomiy diniy an’analar"
+   ]
+  },
+  {
+   "id": "q-cb6fc23d91d0a8a048c4295e",
+   "subtask": "T1.3",
+   "language": "az",
+   "format": "completion",
+   "question": "Dədə Qorqudun dastandakı missiyalarından biri insanları status və rollarını müəyyən edəcək dərəcədə nə etməkdir?"
+  },
+  {
+   "id": "q-99f2ca68e76247809fb1b5ce",
+   "subtask": "T1.3",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Güney Azərbaycan folkloru örnəklərinin IX və X cildləri ilə bağlı hansı mərhələ bölgüsü düzgündür?",
+   "options": [
+    "IX cild təhlilə, X cild isə ayrıca nəşrə aid idi.",
+    "IX cild nəşrə, X cild isə toplama mərhələsinə aid idi.",
+    "IX cild tərcüməyə, X cild isə elektronlaşdırmaya aid idi.",
+    "IX cild təbliğə, X cild isə redaktə mərhələsinə aid idi."
+   ]
+  },
+  {
+   "id": "raw-135d29e3c5640f87f4ff",
+   "subtask": "T1.3",
+   "language": "kk",
+   "format": "completion",
+   "question": "Кітапханалардың түркі әлемінің ортақ құндылықтарын сақтауда және оларды келер ұрпаққа жеткізуде ________ рөл атқаратыны атап өтілді."
+  },
+  {
+   "id": "q-43fc685a85ff74246b9bc712",
+   "subtask": "T1.3",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "Түркі әлемінің ортақ құндылықтарын сақтап, оларды келер ұрпаққа жеткізуде айрықша рөл атқаратын ұйымдар қайсы?",
+   "options": [
+    "Университеттер",
+    "Мұражайлар",
+    "Театрлар",
+    "Кітапханалар"
+   ]
+  },
+  {
+   "id": "raw-6ac4384b14dadc6de946",
+   "subtask": "T1.3",
+   "language": "tr",
+   "format": "completion",
+   "question": "Metin “ne”; bağlam “nerede”, “ne zaman” ve “kim”; doku “_______” sorusundan oluşur."
+  },
+  {
+   "id": "q-12a59a979018d1c5d9d9d3db",
+   "subtask": "T1.3",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Meddahlık geleneğinde sanatçı hangi üç unsuru tek bünyede toplar?",
+   "options": [
+    "Sadece müzik eşliğinde dans etmeyi",
+    "Taklit, oyunculuk ve hikâye anlatıcılığını",
+    "Kukla ve dekor tasarlamayı",
+    "Yalnızca tarihî olayları belgelemeyi"
+   ]
+  },
+  {
+   "id": "raw-85a28092d147ee68eee1",
+   "subtask": "T1.3",
+   "language": "ug",
+   "format": "completion",
+   "question": "840- يىلى ئۇيغۇر دۆلىتى يىقىلغاندىن كېيىن، كۆچۈپ كەلگەن ئۇيغۇر ۋە باشقا تۈرك قەۋىملىرىنىڭ كېلىشى نەتىجىسىدە شەھەرلەر ئاۋاتلىشىپ، ______."
+  },
+  {
+   "id": "raw-b9131b5bd2b14a93a32c",
+   "subtask": "T1.3",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "قەشقەر ھۇنلار، كۆكتۈرك ۋە ئۇيغۇر دۆلەتلىرى دەۋرىدە قانداق رول ئوينىغان؟",
+   "options": [
+    "مەدەنىيەت مەركىزى ۋە ئىقتىسادىي جان تومۇرى بولغان",
+    "ئاساسلىق دىنىي مەدرىسە بولغان",
+    "پەقەت ھەربىي قورغان بولغان",
+    "پەقەت دېھقانچىلىق رايونى بولغان"
+   ]
+  },
+  {
+   "id": "q-83893142bd65600a283730e6",
+   "subtask": "T1.3",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Lazgi raqsi qaysi tushunchani ifodalaydi?",
+   "options": [
+    "Yoshlar milliy o‘zligining barqarorligi",
+    "Tabiat, ruh va inson uyg‘unligi",
+    "Dostonlarning cholg‘u asboblari bilan ijrosi",
+    "Og‘zaki tarixning sahnaviy talqini"
+   ]
+  },
+  {
+   "id": "raw-8b0a82b8e5528270ffb1",
+   "subtask": "T1.3",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Pasajga ko‘ra, Termiz ichidagi yashirin quvurlar qanday vazifani bajargan?",
+   "options": [
+    "Shahar devorlarini bezab, uning ko‘rinishini yaxshilagan",
+    "Savdo yo‘llarini belgilab, shaharning bozorlarini kengaytirgan",
+    "Suv ta’minotini tashkil etib, shaharning uzoq muddatli qamalga bardosh berishiga xizmat qilgan",
+    "Ekin maydonlarini ajratib, dehqonchilik ishlarini boshqargan"
+   ]
+  }
+ ]
+}

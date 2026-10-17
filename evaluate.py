@@ -1,0 +1,700 @@
+#!/usr/bin/env python3
+"""SIGTURK 2027 evaluation with Hugging Face transformers models (text T1–T4 + vision V1).
+
+Data
+  <data>/questions/T1.json   T1–T4 questions shown to the model
+  <data>/gold/T1.json        T1–T4 ground truth, only used for scoring (not in the public data)
+  V1 is read from the Hugging Face dataset metunlp/sigturk2027sharedtask, folder vlm/validation/ (--v1 /
+  SIGTURK_V1 can point to another repo id or a local folder):
+    metadata.jsonl           one row per question rendering with file_name, rendering_id, question_id,
+                             photo_id, language, format (multiple_choice | fill_blank), question, options
+    gold.jsonl               {rendering_id, gold_answer} per row; only in the organizers' private data
+                             (an older layout keeps gold_answer inside metadata.jsonl; both are read)
+    images/                  images (file_name is relative to the folder)
+  Without gold (the public data), `run` writes the predictions and skips scoring.
+
+CLI
+  python evaluate.py run   --model meta-llama/Llama-3.2-1B-Instruct --data data/sample --tasks T1 T2 T3 T4 --out runs/llama-3.2-1b
+  python evaluate.py run   --model Qwen/Qwen2.5-VL-3B-Instruct      --data data/sample --tasks V1 --out runs/qwen2.5-vl-3b
+  python evaluate.py score --data data/sample --predictions runs/llama-3.2-1b
+Python (notebook)
+  from evaluate import load_model, run_task, score
+  model = load_model("meta-llama/Llama-3.2-1B-Instruct")          # vision=True for V1
+  run_task(model, "data/sample", "T1", "runs/llama-3.2-1b")
+  summary = score("data/sample", "runs/llama-3.2-1b")
+
+Predictions: <out>/<task>.json = {"model", "task", "instruction_lang", "predictions": {item_id: response}}.
+`run` resumes from an existing file; predictions from any other stack can be scored the same way.
+
+Scoring
+  * mcqa        -> accuracy (letter extracted from the response)
+  * completion  -> exact match (all tasks, T1–T4 and V1). After normalization and removal of a leading
+                   answer label ("Answer:", "Cevap ", ...), the response must equal an accepted answer.
+                   ı and i are not folded; spelling variants belong in the accepted answers.
+  * open        -> reported but not scored (sentence references; needs an LLM judge)
+Aggregation (macro only)
+  cell = mean item score in (subtask, language); subtask = mean of its language cells;
+  task = mean of its subtask scores.
+  T4 (cross-lingual) is scored by consistency only: a parallel question (same `group`) counts as
+  correct only if every language version is answered correctly; consistency is computed per subtask
+  and averaged over subtasks (macro). Per-language T4 accuracy is reported for information only.
+  Leaderboard: text track ranked by the Culture Score = mean(T1, T2); T3 and T4 (T4 = consistency) are reported
+  separately. VLM puanı = mean of the vision tasks (V1).
+  V1 (metadata.jsonl): subtasks MCQ and BLANK (by format), plus a breakdown by source culture,
+  macro-averaged the same way; cross-lingual consistency over question_id is reported for information.
+"""
+import argparse
+import csv
+import functools
+import gc
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+from collections import Counter, defaultdict
+
+TASK_NAMES = {
+    "T1": "Kültürel Bilgi ve Referanslar",
+    "T2": "Deyimler ve Yerleşik İfadeler",
+    "T3": "Türk Dillerinde Okuduğunu Anlama",
+    "T4": "Diller Arası Kültürel Anlama",
+    "V1": "Görsel Kültürel Temellendirme",
+}
+TEXT_TASKS = ["T1", "T2", "T3", "T4"]
+CULTURE_TASKS = ["T1", "T2"]   # text-track ranking (Culture Score); see the leaderboard page
+SEPARATE_TASKS = ["T3", "T4"]  # reported next to the Culture Score, not averaged into it
+VISION_TASKS = ["V1"]
+LETTERS = "ABCD"
+BREAKDOWNS = ["source_culture"]  # extra V1 item fields reported as macro scores
+LABELS = {
+    "source_culture": ("kaynak kültür", {"tr": "Türk", "uz": "Özbek", "az": "Azerbaycan", "kk": "Kazak", "ug": "Uygur"}),
+}
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts.json"), encoding="utf-8") as _f:
+    PROMPTS = json.load(_f)
+ITEM_LANG = "item"  # instruction language = each text item's own language (V1 then uses English)
+INSTRUCTION_LANGS = [ITEM_LANG] + sorted(PROMPTS["text"])
+
+
+# --------------------------------------------------------------------------- data
+
+def _read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+# V1 data: a Hugging Face dataset repo (its vlm/validation/ folder) or a local folder holding metadata.jsonl + images/
+V1_SOURCE = os.environ.get("SIGTURK_V1", "metunlp/sigturk2027sharedtask")
+V1_HF_FOLDER = "vlm/validation"
+
+
+@functools.lru_cache(maxsize=None)
+def v1_dir(source):
+    """Local folder with metadata.jsonl + images/. A repo id is downloaded once into the HF cache
+    (a private repo needs `hf auth login` or HF_TOKEN)."""
+    if os.path.isdir(source):
+        return source
+    from huggingface_hub import snapshot_download
+    root = snapshot_download(source, repo_type="dataset", allow_patterns=[f"{V1_HF_FOLDER}/*"])
+    return os.path.join(root, V1_HF_FOLDER)
+
+
+def available_tasks(data_dir):
+    """T1–T4 files found in data_dir, plus V1 (which comes from V1_SOURCE, not from data_dir)."""
+    qdir = os.path.join(data_dir, "questions")
+    names = {os.path.splitext(f)[0] for f in os.listdir(qdir) if f.endswith(".json")} if os.path.isdir(qdir) else set()
+    return [t for t in TEXT_TASKS if t in names] + VISION_TASKS
+
+
+V1_SUBTASKS = {"multiple_choice": ("MCQ", "Çoktan seçmeli", "mcqa"), "fill_blank": ("BLANK", "Boşluk doldurma", "completion")}
+
+
+def _read_jsonl(path):
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def v1_gold(item, answers):
+    """Gold of one V1 item from its gold_answer list. MCQ: [correct option text], kept in the given option
+    order (the golds are balanced); fill_blank: the accepted answers."""
+    golds = [g for g in answers if g and g.strip()]
+    if item["format"] == "mcqa":
+        if len(golds) != 1 or golds[0] not in item["options"]:
+            raise ValueError(f"{item['id']}: MCQ needs one gold option text")
+        return {"answer": LETTERS[item["options"].index(golds[0])], "answer_text": golds[0]}
+    if not golds:
+        raise ValueError(f"{item['id']}: fill_blank without accepted answers")
+    return {"answers": golds}
+
+
+def load_v1(source=None):
+    """metadata.jsonl of the V1 folder (Hugging Face imagefolder: one row per question rendering, images
+    under images/) -> {id: (question_item, gold or None)}. source: repo id or local folder (default V1_SOURCE).
+    Gold comes from gold.jsonl next to metadata.jsonl (private data) or from a gold_answer field in
+    metadata.jsonl (older layout); the public data has neither, so gold is None.
+    Subtask follows the row's format; the question_id is the cross-language group; the source culture
+    comes from the photo id (V1-AZ-001 -> az)."""
+    folder = v1_dir(source or V1_SOURCE)
+    gold_path = os.path.join(folder, "gold.jsonl")
+    golds = {r["rendering_id"]: r["gold_answer"] for r in _read_jsonl(gold_path)} if os.path.exists(gold_path) else {}
+    out = {}
+    for r in _read_jsonl(os.path.join(folder, "metadata.jsonl")):
+        subtask, name, fmt = V1_SUBTASKS[r["format"]]
+        item = {"id": r["rendering_id"], "task": "V1", "subtask": subtask, "subtask_name": name,
+                "language": r["language"], "group": r["question_id"], "photo_id": r["photo_id"],
+                "source_culture": r["photo_id"].split("-")[1].lower(), "image": r["file_name"],
+                "image_path": os.path.join(folder, r["file_name"]), "format": fmt, "question": r["question"]}
+        if fmt == "mcqa":
+            if len(r["options"]) != 4 or len(set(r["options"])) != 4:
+                raise ValueError(f"{item['id']}: MCQ needs 4 distinct options")
+            item["options"] = r["options"]
+        answers = golds.get(item["id"], r.get("gold_answer"))
+        out[item["id"]] = (item, None if answers is None else v1_gold(item, answers))
+    unknown = set(golds) - set(out)
+    if unknown:
+        raise ValueError(f"gold.jsonl has {len(unknown)} ids that are not in metadata.jsonl, e.g. {sorted(unknown)[0]}")
+    return out
+
+
+def load_questions(data_dir, task):
+    """Question items with the image path resolved relative to data_dir (V1: read from V1_SOURCE)."""
+    if task == "V1":
+        return [item for item, _ in load_v1().values()]
+    items = _read_json(os.path.join(data_dir, "questions", f"{task}.json"))["items"]
+    for it in items:
+        it["task"] = task
+        if it.get("image"):
+            it["image_path"] = os.path.join(data_dir, it["image"])
+    return items
+
+
+def has_gold(data_dir, task):
+    """True if the gold answers of `task` are available (the public data has none)."""
+    if task == "V1":
+        return all(gold is not None for _, gold in load_v1().values())
+    return os.path.exists(os.path.join(data_dir, "gold", f"{task}.json"))
+
+
+def load_gold(data_dir, task):
+    if not has_gold(data_dir, task):
+        raise FileNotFoundError(f"{task}: no gold answers in this data (the public data has none; "
+                                "scoring needs the organizers' private data)")
+    if task == "V1":
+        return {k: gold for k, (_, gold) in load_v1().items()}
+    return _read_json(os.path.join(data_dir, "gold", f"{task}.json"))["answers"]
+
+
+def build_prompt(item, instruction_lang=ITEM_LANG):
+    """One user message. Text tasks (T1–T4): the instruction comes first and is built from prompts.json for
+    the task and format, by default in the item's own language. V1: the generic vision prompt."""
+    if item["task"] in VISION_TASKS:
+        return _vision_prompt(item, "en" if instruction_lang == ITEM_LANG else instruction_lang)
+    p = PROMPTS["text"][item["language"] if instruction_lang == ITEM_LANG else instruction_lang]
+    read = [p["read"]] if item["task"] == "T3" else []
+    if item["format"] == "mcqa":
+        ins = read + [p["choose"], p["choose_rule"]]
+    else:
+        ins = read + [p["fill"]] + ([p[item["task"]]] if item["task"] in p else []) + [p["fill_rule"]]
+    parts = [" ".join(ins)]
+    if item.get("passage"):
+        parts.append(f"{p['passage']}\n{item['passage'].strip()}")
+    q = item["question"].strip()
+    if item["format"] == "mcqa":
+        q += "\n" + "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
+    parts.append(q)
+    return "\n\n".join(parts)
+
+
+def _vision_prompt(item, instruction_lang):
+    if instruction_lang not in PROMPTS["vision"]:
+        raise ValueError(f"V1 instructions exist only in {sorted(PROMPTS['vision'])}, not '{instruction_lang}'")
+    ins = PROMPTS["vision"][instruction_lang]
+    parts = []
+    if item.get("passage"):
+        parts.append(f"{ins['passage']}\n{item['passage'].strip()}")
+    q = f"{ins['question']} {item['question'].strip()}"
+    if item["format"] == "mcqa":
+        q += "\n" + "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
+        parts += [q, ins["mc"]]
+    else:  # completion and open questions both ask for a single word
+        parts += [q, (ins["blank"] + " " if "___" in item["question"] else "") + ins["open"]]
+    return "\n\n".join(parts)
+
+
+# --------------------------------------------------------------------------- models
+
+def _device():
+    import torch
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _load_kwargs(dtype, device):
+    kw = {"dtype": dtype}
+    if device == "cuda":
+        kw["device_map"] = "auto"
+    if device == "mps":
+        # SDPA on MPS returns garbage ("!!!!") for left-padded batches, even in fp32; eager is correct
+        kw["attn_implementation"] = "eager"
+    return kw
+
+
+def _greedy(model):
+    """Plain greedy decoding; drop sampling defaults (e.g. Llama's temperature=0.6) to avoid warnings."""
+    gc_ = model.generation_config
+    for k in ("temperature", "top_p", "top_k"):
+        if hasattr(gc_, k):
+            setattr(gc_, k, None)
+    gc_.do_sample = False
+
+
+class HFTextModel:
+    """Causal LM from the Hugging Face hub, prompted through its chat template."""
+    vision = False
+
+    def __init__(self, model_id, dtype="auto", max_new_tokens=32, batch_size=8, device=None, **load_kwargs):
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        self.model_id, self.max_new_tokens, self.batch_size = model_id, max_new_tokens, batch_size
+        self.device = device or _device()
+        self.tok = AutoTokenizer.from_pretrained(model_id)
+        self.tok.padding_side = "left"
+        if self.tok.pad_token is None:
+            self.tok.pad_token = self.tok.eos_token
+        self.model = AutoModelForCausalLM.from_pretrained(model_id, **{**_load_kwargs(dtype, self.device), **load_kwargs})
+        if self.device != "cuda":
+            self.model.to(self.device)
+        self.model.eval()
+        _greedy(self.model)
+
+    def _format(self, prompt):
+        if self.tok.chat_template:
+            return self.tok.apply_chat_template([{"role": "user", "content": prompt}],
+                                                tokenize=False, add_generation_prompt=True)
+        return prompt
+
+    def generate(self, prompts, images=None):
+        import torch
+        texts = [self._format(p) for p in prompts]
+        enc = self.tok(texts, return_tensors="pt", padding=True, add_special_tokens=not self.tok.chat_template)
+        enc = enc.to(self.model.device)
+        with torch.no_grad():
+            out = self.model.generate(**enc, max_new_tokens=self.max_new_tokens, do_sample=False,
+                                      pad_token_id=self.tok.pad_token_id)
+        return self.tok.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+
+
+class HFVisionModel:
+    """Image-text-to-text model (Qwen2.5-VL, Llama-3.2-Vision, Gemma 3, SmolVLM, ...)."""
+    vision = True
+
+    def __init__(self, model_id, dtype="auto", max_new_tokens=32, batch_size=1, device=None,
+                 max_image_side=1024, **load_kwargs):
+        from transformers import AutoModelForImageTextToText, AutoProcessor
+        self.model_id, self.max_new_tokens, self.batch_size = model_id, max_new_tokens, batch_size
+        self.max_image_side = max_image_side
+        self.device = device or _device()
+        self.processor = AutoProcessor.from_pretrained(model_id)
+        tok = getattr(self.processor, "tokenizer", None)
+        if tok is not None:
+            tok.padding_side = "left"
+        self.model = AutoModelForImageTextToText.from_pretrained(
+            model_id, **{**_load_kwargs(dtype, self.device), **load_kwargs})
+        if self.device != "cuda":
+            self.model.to(self.device)
+        self.model.eval()
+        _greedy(self.model)
+
+    def _image(self, path):
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+        im.thumbnail((self.max_image_side, self.max_image_side))
+        return im
+
+    def generate(self, prompts, images):
+        import torch
+        texts = [self.processor.apply_chat_template(
+            [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": p}]}],
+            tokenize=False, add_generation_prompt=True) for p in prompts]
+        ims = [self._image(p) for p in images]
+        try:
+            enc = self.processor(text=texts, images=ims, return_tensors="pt", padding=True)
+        except (ValueError, TypeError):  # some processors want one image list per sample
+            enc = self.processor(text=texts, images=[[im] for im in ims], return_tensors="pt", padding=True)
+        enc = enc.to(self.model.device)
+        for k, v in enc.items():  # match pixel dtype to the weights
+            if torch.is_floating_point(v):
+                enc[k] = v.to(self.model.dtype)
+        with torch.no_grad():
+            out = self.model.generate(**enc, max_new_tokens=self.max_new_tokens, do_sample=False)
+        return self.processor.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+
+
+def load_model(model_id, vision=False, **kwargs):
+    return (HFVisionModel if vision else HFTextModel)(model_id, **kwargs)
+
+
+def unload(model):
+    """Free GPU/MPS memory before loading the next model (drops the weights held by the wrapper)."""
+    import torch
+    model.model = None
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+# --------------------------------------------------------------------------- run
+
+def run_task(model, data_dir, task, out_dir, instruction_lang=ITEM_LANG, limit=None):
+    """Generate a response for every question of `task`; resumes from <out_dir>/<task>.json."""
+    if (task in VISION_TASKS) != model.vision:
+        raise ValueError(f"{task} needs a {'vision' if task in VISION_TASKS else 'text'} model")
+    items = load_questions(data_dir, task)[: limit or None]
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"{task}.json")
+    preds = _read_json(path)["predictions"] if os.path.exists(path) else {}
+    todo = [it for it in items if it["id"] not in preds]
+    todo.sort(key=lambda it: len(build_prompt(it, instruction_lang)))  # less padding per batch
+    print(f"{task}: {len(items)} questions, {len(items) - len(todo)} done, generating {len(todo)}")
+    t0 = time.time()
+    for i in range(0, len(todo), model.batch_size):
+        batch = todo[i:i + model.batch_size]
+        outs = model.generate([build_prompt(it, instruction_lang) for it in batch],
+                              [it.get("image_path") for it in batch])
+        preds.update({it["id"]: o.strip() for it, o in zip(batch, outs)})
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"model": model.model_id, "task": task, "instruction_lang": instruction_lang,
+                       "predictions": preds}, f, ensure_ascii=False, indent=1)
+        os.replace(path + ".tmp", path)
+        done = min(i + model.batch_size, len(todo))
+        if done == len(todo) or done // model.batch_size % 10 == 0:
+            print(f"  {done}/{len(todo)}  ({time.time() - t0:.0f}s)")
+    return path
+
+
+# --------------------------------------------------------------------------- normalization
+
+APOSTROPHES = "ʻʼ‘’`´′ʹ"
+ARABIC_DIACRITICS = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭـ]")
+THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
+KEEP = {"'", " "}
+
+
+def normalize(text, lang):
+    """Language-aware lowercase + punctuation/whitespace normalization."""
+    if text is None:
+        return ""
+    s = unicodedata.normalize("NFC", str(text))
+    for a in APOSTROPHES:
+        s = s.replace(a, "'")
+    if lang in ("tr", "az"):  # Turkic dotted/dotless i
+        s = s.replace("I", "ı").replace("İ", "i")
+    s = s.lower().replace("̇", "")
+    s = ARABIC_DIACRITICS.sub("", s)
+    if lang == "ar":
+        s = re.sub("[أإآ]", "ا", s).replace("ى", "ي").replace("ة", "ه")
+    s = "".join(" " if unicodedata.category(c)[0] in "PSZC" and c not in KEEP else c for c in s)
+    s = re.sub(r"\s*'\s*", "'", s).strip(" '")
+    return re.sub(r"\s+", " ", s)
+
+
+def clean_response(text):
+    text = THINK.sub("", text or "")
+    return text.split("</think>")[-1].strip()  # unterminated/leading think blocks
+
+
+ANSWER_LABEL = re.compile(
+    r"^\W*(?:final\s+answer|answer|cevap|yanıt|cavab|javob|жауап|жавап|jawab|جاۋاب|جواب)"
+    r"(?:\W*?\s*[:：]|\s)\s*", re.I)
+
+
+def strip_answer_label(text):
+    """'Cevap: Su' / 'Cevap Su' -> 'Su'. Only a leading label followed by a colon or a space is removed."""
+    return ANSWER_LABEL.sub("", text, count=1)
+
+
+def strip_item_echo(answer, question, lang):
+    """Remove item words the answer repeats around the blank: the longest end of the text before ____ that the
+    answer starts with and the longest start of the text after ____ that it ends with ('... çox sevindi' for
+    '«... çox ____»' -> 'sevindi'). Words are compared after normalization, whole words only."""
+    a = normalize(answer, lang).split()
+    left, _, right = (question or "").partition("____")
+    before, after = normalize(left, lang).split(), normalize(right, lang).split()
+    for k in range(min(len(before), len(a) - 1), 0, -1):
+        if a[:k] == before[-k:]:
+            a = a[k:]
+            break
+    for k in range(min(len(after), len(a) - 1), 0, -1):
+        if a[-k:] == after[:k]:
+            a = a[:-k]
+            break
+    return " ".join(a)
+
+
+def answer_candidates(response, lang, question=None):
+    """Normalized readings of a completion answer, first match wins: without a leading label, as written
+    (a gold may itself start with a label word, e.g. "cevap vermek"), and, given the item text, each of
+    these without the words copied from around the blank."""
+    r = clean_response(response)
+    cands = [normalize(strip_answer_label(r), lang), normalize(r, lang)]
+    if question:
+        cands += [strip_item_echo(c, question, lang) for c in cands]
+    return [c for c in dict.fromkeys(cands) if c]
+
+
+def is_exact(response, golds, lang, question=None):
+    """Exact match of one of answer_candidates() with an accepted answer. No ı/i folding and no substring
+    hits: every accepted spelling must be listed in the gold."""
+    targets = {normalize(g, lang) for g in golds}
+    return int(any(c in targets for c in answer_candidates(response, lang, question)))
+
+
+CYR_TO_LAT = str.maketrans({"А": "A", "В": "B", "С": "C", "Д": "D", "Ә": "A"})
+ANSWER_CUE = re.compile(
+    r"(?:answer|cevap|yanıt|cavab|javob|жауап|жавап|jawab|جواب|الإجابة|option|şık|seçenek)"
+    r"\s*(?:is|:|：|-|=)?\s*\(?\**([A-D])\b", re.I)
+
+
+def extract_letter(response, options, lang):
+    """Return the chosen letter (A–D) or None."""
+    r = clean_response(response).translate(CYR_TO_LAT)
+    bare = re.sub(r"[\s\*\(\)\[\]\.:\"'`]", "", r)
+    if len(bare) == 1 and bare.upper() in LETTERS:
+        return bare.upper()
+    m = ANSWER_CUE.search(r) or re.match(r"^\W*([A-D])(?:\W|$)", r)
+    if m:
+        return m.group(1).upper()
+    m = re.search(r"(?<![A-Za-z])([A-D])(?![A-Za-z])", r)
+    if m:
+        return m.group(1)
+    # fall back to option text
+    p = normalize(r, lang)
+    norm_opts = [normalize(o, lang) for o in options]
+    for i, o in enumerate(norm_opts):
+        if o and p == o:
+            return LETTERS[i]
+    contained = [i for i, o in enumerate(norm_opts) if o and o in p]
+    if len(contained) == 1:
+        return LETTERS[contained[0]]
+    return None
+
+
+# --------------------------------------------------------------------------- score
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def score_item(item, gold, response):
+    """-> (extracted answer, 0/1 score or None if the item is not scored)"""
+    lang = item["language"]
+    if item["format"] == "mcqa":
+        pred = extract_letter(response, item["options"], lang)
+        return pred, int(pred == gold["answer"])
+    if gold.get("answers"):
+        question = item.get("question") if item.get("task") in TEXT_TASKS else None  # V1: plain exact match
+        cands = answer_candidates(response, lang, question)
+        targets = {normalize(g, lang) for g in gold["answers"]}
+        hit = next((c for c in cands if c in targets), None)
+        return (hit or (cands[0] if cands else "")), int(hit is not None)
+    return normalize(clean_response(response), lang), None
+
+
+def macro(rows):
+    """(subtask, language) cells -> subtasks -> task. Per-language score = mean of that language's cells."""
+    cells = defaultdict(list)
+    for r in rows:
+        cells[(r["subtask"], r["language"])].append(r["score"])
+    cell = {k: mean(v) for k, v in cells.items()}
+    subs = sorted({s for s, _ in cell})
+    langs = sorted({l for _, l in cell})
+    sub_score = {s: mean([cell.get((s, l)) for l in langs]) for s in subs}
+    return {
+        "score": mean(list(sub_score.values())),
+        "n": len(rows),
+        "subtasks": {s: {"score": sub_score[s],
+                         "n": sum(len(cells.get((s, l), [])) for l in langs),
+                         "languages": {l: {"n": len(cells[(s, l)]), "score": cell[(s, l)]}
+                                       for l in langs if (s, l) in cell}} for s in subs},
+        "languages": {l: mean([cell.get((s, l)) for s in subs]) for l in langs},
+    }
+
+
+def consistency(rows):
+    """Cross-lingual consistency, macro over subtasks: within each subtask, the share of parallel
+    questions (same group, >1 language) answered correctly in every language; then the subtask mean.
+    -> (score, number of parallel questions, {subtask: score})"""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[(r["subtask"], r["group"])].append(r["score"])
+    by_sub = defaultdict(list)
+    for (sub, _), scores in groups.items():
+        if len(scores) > 1:
+            by_sub[sub].append(int(all(scores)))
+    per_sub = {sub: mean(v) for sub, v in sorted(by_sub.items())}
+    return mean(list(per_sub.values())), sum(len(v) for v in by_sub.values()), per_sub
+
+
+def pct(x):
+    return "   -  " if x is None else f"{100 * x:6.2f}"
+
+
+def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predicted=False):
+    """Score <pred_dir>/<task>.json against <data_dir>/gold. Writes summary.json and items.csv.
+    Missing predictions count as wrong unless only_predicted=True (for --limit smoke tests)."""
+    tasks = tasks or [t for t in available_tasks(data_dir) if os.path.exists(os.path.join(pred_dir, f"{t}.json"))]
+    rows, results, missing = [], {}, Counter()
+    for task in tasks:
+        items, gold = load_questions(data_dir, task), load_gold(data_dir, task)
+        pf = _read_json(os.path.join(pred_dir, f"{task}.json"))
+        preds, model_id = pf["predictions"], pf.get("model")
+        task_rows = []
+        for it in items:
+            resp = preds.get(it["id"])
+            if resp is None:
+                missing[task] += 1
+                if only_predicted:
+                    continue
+            extracted, sc = score_item(it, gold[it["id"]], resp or "")
+            task_rows.append({"id": it["id"], "task": task, "subtask": it["subtask"], "language": it["language"],
+                              "format": it["format"], "group": it.get("group", it["id"]),
+                              **{f: it[f] for f in BREAKDOWNS if f in it},
+                              "gold": gold[it["id"]].get("answer") or " | ".join(gold[it["id"]].get("answers") or []),
+                              "response": resp, "extracted": extracted, "score": sc})
+        scored = [r for r in task_rows if r["score"] is not None]
+        res = macro(scored)
+        for fmt in ("mcqa", "completion"):
+            sub = [r for r in scored if r["format"] == fmt]
+            res[f"{fmt}_score"] = macro(sub)["score"] if sub else None
+        res["unscored_subtasks"] = sorted({r["subtask"] for r in task_rows if r["score"] is None}
+                                          - {r["subtask"] for r in scored})
+        res["subtask_names"] = {it["subtask"]: it["subtask_name"] for it in items if it.get("subtask_name")}
+        res["breakdowns"] = {f: {v: macro([r for r in scored if r.get(f) == v])["score"]
+                                 for v in sorted({r[f] for r in scored if f in r})}
+                             for f in BREAKDOWNS if any(f in r for r in scored)}
+        res["consistency"], res["parallel_items"], res["consistency_by_subtask"] = consistency(scored)
+        if task == "T4":  # T4 is scored by consistency only; accuracy stays as information
+            res["accuracy"], res["score"] = res["score"], res["consistency"]
+        res["model"] = model_id
+        results[task] = res
+        rows += task_rows
+
+    t = {k: results[k]["score"] for k in TEXT_TASKS if k in results}
+    v = {k: results[k]["score"] for k in VISION_TASKS if k in results}
+    summary = {"aggregation": "macro: (subtask, language) cells -> subtasks -> task; T4 = consistency",
+               "tasks": results, "missing_predictions": dict(missing), "only_predicted": only_predicted}
+    culture = {k: t[k] for k in CULTURE_TASKS if k in t}
+    if culture:  # text-track ranking score: Culture Score = mean(T1, T2); T3 and T4 are reported separately
+        summary["culture_score"], summary["culture_tasks"] = mean(list(culture.values())), sorted(culture)
+    if any(k in t for k in SEPARATE_TASKS):
+        summary["reported_separately"] = {k: t[k] for k in SEPARATE_TASKS if k in t}
+    if v:  # leaderboard score of the vision system
+        summary["vlm_puani"], summary["vlm_tasks"] = mean(list(v.values())), sorted(v)
+    out_dir = out_dir or pred_dir
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "summary.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(out_dir, "items.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        fields = list(dict.fromkeys(k for r in rows for k in r))  # V1 rows carry extra breakdown fields
+        w = csv.DictWriter(f, fieldnames=fields, restval="")
+        w.writeheader()
+        w.writerows(rows)
+    if verbose:
+        print_report(summary)
+        print(f"\n-> {out_dir}/summary.json, {out_dir}/items.csv")
+    return summary
+
+
+def print_report(summary):
+    for task, g in summary["tasks"].items():
+        langs = sorted(g["languages"])
+        print(f"\n{task} {TASK_NAMES.get(task, '')}   [{g['model']}]")
+        print(f"  {'':9}" + " ".join(f"{l:>6}" for l in langs) + "   MACRO"
+              + ("   (doğruluk, bilgi amaçlı)" if task == "T4" else ""))
+        for s, v in g["subtasks"].items():
+            cells = " ".join(pct(v["languages"].get(l, {}).get("score")) for l in langs)
+            print(f"  {s:9}{cells}  {pct(v['score'])}   {g.get('subtask_names', {}).get(s, '')}")
+        for s in g["unscored_subtasks"]:
+            print(f"  {s:9}puanlanmadı (LLM judge gerekli)")
+        print(f"  {'dil ort.':9}" + " ".join(pct(g["languages"][l]) for l in langs)
+              + f"  {pct(g.get('accuracy', g['score']))}   (ÇS {pct(g['mcqa_score'])}, BD {pct(g['completion_score'])})")
+        if g.get("parallel_items"):
+            subs = ", ".join(f"{s} {pct(x).strip()}" for s, x in g["consistency_by_subtask"].items())
+            label = "T4 PUANI = tutarlılık" if task == "T4" else "diller arası tutarlılık (bilgi amaçlı)"
+            print(f"  {label}: {pct(g['consistency']).strip()}  ({subs}; {g['parallel_items']} paralel soru)")
+        for f, scores in g.get("breakdowns", {}).items():
+            label, names = LABELS.get(f, (f, {}))
+            print(f"  {label}: " + ", ".join(f"{names.get(v, v)} {pct(x).strip()}" for v, x in scores.items()))
+    if "culture_score" in summary or "vlm_puani" in summary:
+        print("\nSIRALAMA")
+    if "culture_score" in summary:
+        tasks = summary["culture_tasks"]
+        note = "" if tasks == CULTURE_TASKS else f"   (yalnızca {', '.join(tasks)}; diğer görevin tahmini yok)"
+        print(f"  Kültür Puanı (Culture Score) = ortalama(T1, T2): {pct(summary['culture_score'])}{note}")
+    for k, x in summary.get("reported_separately", {}).items():
+        print(f"  {k} (ayrı raporlanır{', tutarlılık' if k == 'T4' else ''}): {pct(x)}")
+    if "vlm_puani" in summary:
+        print(f"  VLM puanı = V1:                       {pct(summary['vlm_puani'])}")
+    if summary["missing_predictions"]:
+        print(f"Eksik tahmin: {summary['missing_predictions']}"
+              + ("  (puanlamaya alınmadı)" if summary.get("only_predicted") else "  (0 puan sayıldı)"))
+
+
+# --------------------------------------------------------------------------- cli
+
+def main():
+    global V1_SOURCE
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("run", help="generate predictions with a Hugging Face model")
+    r.add_argument("--model", required=True, help="Hugging Face model id or local path")
+    r.add_argument("--data", default="data/sample")
+    r.add_argument("--tasks", nargs="+", default=None, help="default: T1–T4 for text models, V1 for --vision")
+    r.add_argument("--vision", action="store_true", help="load an image-text-to-text model (needed for V1)")
+    r.add_argument("--out", required=True)
+    r.add_argument("--dtype", default="auto", help="auto | bfloat16 | float16 | float32")
+    r.add_argument("--batch-size", type=int, default=None, help="default 8 (text) / 1 (vision)")
+    r.add_argument("--max-new-tokens", type=int, default=32, help="raise for reasoning models")
+    r.add_argument("--instruction-lang", choices=INSTRUCTION_LANGS, default=ITEM_LANG,
+                   help="item = each text item's own language (V1: English); or one language for all")
+    r.add_argument("--limit", type=int, default=None, help="only the first N questions per task")
+    r.add_argument("--no-score", action="store_true")
+    r.add_argument("--v1", default=V1_SOURCE, help="V1 data: Hugging Face dataset repo id or local folder")
+
+    s = sub.add_parser("score", help="score predictions against the gold files")
+    s.add_argument("--data", default="data/sample")
+    s.add_argument("--predictions", required=True, help="folder with <task>.json prediction files")
+    s.add_argument("--tasks", nargs="+", default=None)
+    s.add_argument("--out", default=None, help="default: the predictions folder")
+    s.add_argument("--v1", default=V1_SOURCE, help="V1 data: Hugging Face dataset repo id or local folder")
+
+    a = ap.parse_args()
+    V1_SOURCE = a.v1
+    if a.cmd == "run":
+        tasks = a.tasks or [t for t in available_tasks(a.data) if (t in VISION_TASKS) == a.vision]
+        kw = {"dtype": a.dtype, "max_new_tokens": a.max_new_tokens}
+        if a.batch_size:
+            kw["batch_size"] = a.batch_size
+        model = load_model(a.model, vision=a.vision, **kw)
+        for task in tasks:
+            run_task(model, a.data, task, a.out, a.instruction_lang, a.limit)
+        if a.no_score:
+            pass
+        elif all(has_gold(a.data, t) for t in tasks):
+            score(a.data, a.out, tasks, only_predicted=bool(a.limit))
+        else:
+            print(f"No gold answers in this data: predictions are in {a.out}; scoring skipped.")
+    else:
+        score(a.data, a.predictions, a.tasks, a.out)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

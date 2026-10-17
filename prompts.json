@@ -1,0 +1,87 @@
+{
+  "_doc": "Prompt texts. 'text' (T1–T4): one block per instruction language; by default each item uses the block of its own language. completion = [read if T3] + fill + [task hint T2/T3/T4] + fill_rule; mcqa = [read if T3] + choose + choose_rule; passage = label before T3 passages. 'vision' (V1): unchanged generic prompts. Non-English text blocks are model-written and need a native-speaker check.",
+  "text": {
+    "en": {
+      "passage": "Passage:",
+      "fill": "Fill in the blank (____) in the text below.",
+      "fill_rule": "Write only the missing word or expression, in the form that fits the sentence. Do not explain.",
+      "choose": "Choose the correct option.",
+      "choose_rule": "Answer with only its letter (A, B, C or D). Do not explain.",
+      "read": "Read the passage first.",
+      "T2": "The blank is one word of an idiom or proverb.",
+      "T3": "The missing word appears in the passage.",
+      "T4": "If the blank is inside an expression quoted from another language, write the missing word in that language."
+    },
+    "tr": {
+      "passage": "Metin:",
+      "fill": "Aşağıdaki metindeki boşluğu (____) doldurun.",
+      "fill_rule": "Yalnızca eksik sözcüğü ya da ifadeyi, cümleye uyan biçimiyle yazın. Açıklama yapmayın.",
+      "choose": "Doğru seçeneği belirleyin.",
+      "choose_rule": "Yalnızca harfini (A, B, C veya D) yazın. Açıklama yapmayın.",
+      "read": "Önce metni okuyun.",
+      "T2": "Boşluk, bir deyimin ya da atasözünün bir sözcüğüdür.",
+      "T3": "Eksik sözcük metinde geçmektedir.",
+      "T4": "Boşluk başka bir dilden aktarılmış bir ifadenin içindeyse eksik sözcüğü o dilde yazın."
+    },
+    "az": {
+      "passage": "Mətn:",
+      "fill": "Aşağıdakı mətndə buraxılmış yeri (____) doldurun.",
+      "fill_rule": "Yalnız çatışmayan sözü və ya ifadəni cümləyə uyğun formada yazın. İzah verməyin.",
+      "choose": "Düzgün variantı seçin.",
+      "choose_rule": "Yalnız onun hərfini (A, B, C və ya D) yazın. İzah verməyin.",
+      "read": "Əvvəlcə mətni oxuyun.",
+      "T2": "Buraxılmış yer bir deyimin və ya atalar sözünün bir sözüdür.",
+      "T3": "Çatışmayan söz mətndə var.",
+      "T4": "Buraxılmış yer başqa dildən gətirilmiş bir ifadənin içindədirsə, çatışmayan sözü həmin dildə yazın."
+    },
+    "kk": {
+      "passage": "Мәтін:",
+      "fill": "Төмендегі мәтіндегі бос орынды (____) толтырыңыз.",
+      "fill_rule": "Тек жетіспейтін сөзді немесе тіркесті сөйлемге сәйкес түрде жазыңыз. Түсіндірме бермеңіз.",
+      "choose": "Дұрыс нұсқаны таңдаңыз.",
+      "choose_rule": "Тек оның әрпін (A, B, C немесе D) жазыңыз. Түсіндірме бермеңіз.",
+      "read": "Алдымен мәтінді оқыңыз.",
+      "T2": "Бос орын – фразеологизмнің немесе мақалдың бір сөзі.",
+      "T3": "Жетіспейтін сөз мәтінде бар.",
+      "T4": "Егер бос орын басқа тілден алынған тіркестің ішінде болса, жетіспейтін сөзді сол тілде жазыңыз."
+    },
+    "uz": {
+      "passage": "Matn:",
+      "fill": "Quyidagi matndagi bo‘sh joyni (____) to‘ldiring.",
+      "fill_rule": "Faqat yetishmayotgan so‘z yoki iborani gapga mos shaklda yozing. Izoh bermang.",
+      "choose": "To‘g‘ri variantni tanlang.",
+      "choose_rule": "Faqat uning harfini (A, B, C yoki D) yozing. Izoh bermang.",
+      "read": "Avval matnni o‘qing.",
+      "T2": "Bo‘sh joy frazeologizm yoki maqolning bir so‘zidir.",
+      "T3": "Yetishmayotgan so‘z matnda bor.",
+      "T4": "Agar bo‘sh joy boshqa tildan olingan iboraning ichida bo‘lsa, yetishmayotgan so‘zni o‘sha tilda yozing."
+    },
+    "ug": {
+      "passage": "تېكىست:",
+      "fill": "تۆۋەندىكى تېكىستتىكى بوش ئورۇننى (____) تولدۇرۇڭ.",
+      "fill_rule": "پەقەت كەم بولغان سۆز ياكى ئىبارىنى جۈملىگە ماس شەكىلدە يېزىڭ. چۈشەندۈرۈش بەرمەڭ.",
+      "choose": "توغرا جاۋابنى تاللاڭ.",
+      "choose_rule": "پەقەت ئۇنىڭ ھەرپىنى (A، B، C ياكى D) يېزىڭ. چۈشەندۈرۈش بەرمەڭ.",
+      "read": "ئالدى بىلەن تېكىستنى ئوقۇڭ.",
+      "T2": "بوش ئورۇن بىر ئىبارە ياكى ماقالنىڭ بىر سۆزى.",
+      "T3": "كەم بولغان سۆز تېكىستتە بار.",
+      "T4": "ئەگەر بوش ئورۇن باشقا تىلدىن ئېلىنغان ئىبارىنىڭ ئىچىدە بولسا، كەم بولغان سۆزنى شۇ تىلدا يېزىڭ."
+    }
+  },
+  "vision": {
+    "en": {
+      "passage": "Passage:",
+      "question": "Question:",
+      "blank": "Fill in the blank (______).",
+      "mc": "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.",
+      "open": "Answer with a single word only. If the answer is a multi-word name or fixed expression, write only that expression. Do not explain."
+    },
+    "tr": {
+      "passage": "Metin:",
+      "question": "Soru:",
+      "blank": "Boşluğu (______) doldurun.",
+      "mc": "Yalnızca doğru seçeneğin harfiyle (A, B, C veya D) cevap ver. Açıklama yapma.",
+      "open": "Yalnızca tek bir kelimeyle cevap ver. Cevap birden fazla kelimeden oluşan bir ad veya kalıplaşmış bir ifadeyse yalnızca o ifadeyi yaz. Açıklama yapma."
+    }
+  }
+}

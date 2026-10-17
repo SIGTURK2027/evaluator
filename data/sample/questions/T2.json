@@ -1,0 +1,320 @@
+{
+ "task": "T2",
+ "task_name": "Deyimler ve Yerleşik İfadeler",
+ "split": "sample",
+ "source": "questions.csv (T2)",
+ "items": [
+  {
+   "id": "raw-ec1c7b7fe6057f7e93bc",
+   "subtask": "T2.1",
+   "language": "az",
+   "format": "completion",
+   "question": "Frazeoloji vahidlər içərisində daha çox adi intonasiya ilə deyilən ______ əsas yer tutur."
+  },
+  {
+   "id": "raw-7a50fb20d04a2230371c",
+   "subtask": "T2.1",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Frazeoloji vahidlərin mənasını müəyyənləşdirmək niyə çətindir?",
+   "options": [
+    "Çünki onlar həmişə yalnız bir sözdən ibarətdir",
+    "Çünki onlar bir çox əlavə mənələrlə bağlıdır",
+    "Çünki onlar həmişə həqiqi mənada işlənir",
+    "Çünki onların başqa dillərdə heç bir qarşılığı yoxdur"
+   ]
+  },
+  {
+   "id": "raw-2f28f5b6fbc10e1670f7",
+   "subtask": "T2.1",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«Тілдік қорын байыту» тіркесі нені білдіреді?",
+   "options": [
+    "Сөздік мүмкіндіктерін кеңейту",
+    "Сөйлеу кезінде аудармадан бас тарту",
+    "Көркем мәтіндерді қысқарту",
+    "Елдердің арасындағы қатынасты тоқтату"
+   ]
+  },
+  {
+   "id": "raw-83b02fd31579eef937fb",
+   "subtask": "T2.1",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«Шымылдығы ашылды» тіркесі фестиваль туралы айтылғанда қандай мағына береді?",
+   "options": [
+    "Фестиваль басталды",
+    "Фестиваль жабылды",
+    "Фестиваль тоқтатылды",
+    "Фестиваль кейінге қалдырылды"
+   ]
+  },
+  {
+   "id": "raw-4f8542b4fe55eba6a0de",
+   "subtask": "T2.1",
+   "language": "tr",
+   "format": "completion",
+   "question": "Anlamsal olarak bölünemeyen deyimlere Türkçeden verilen örnek “___” öbeğidir."
+  },
+  {
+   "id": "raw-6a9b6bc7121a8c28fab1",
+   "subtask": "T2.1",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Aşağıdakilerden hangisi deyim tanımına uygundur?",
+   "options": [
+    "Sadece yazılı edebiyat eserlerinde kullanılan sıradan kelime dizisi",
+    "Kendine özgü anlam taşıyan ve gerçek anlamından az çok ayrılan kalıplaşmış söz öbeği",
+    "Yalnızca tek kelimeden oluşan ve gerçek anlamını koruyan ifade",
+    "Anlamdan çok ses uyumunu sağlamak için oluşturulan söz grubu"
+   ]
+  },
+  {
+   "id": "raw-f887528b4eb0ef975c3a",
+   "subtask": "T2.1",
+   "language": "ug",
+   "format": "completion",
+   "question": "«قۇرۇت چۈشۈرۈلگەنلىكى» دېگەن ئىپادە بۇ مەزمۇندا ______ دېگەن مەنىدە قوللىنىلغان."
+  },
+  {
+   "id": "raw-049f99b21bad49115c50",
+   "subtask": "T2.1",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "«تەكەببۇرلۇق ۋە تەرسالىق» ئىبارىسى بۇ مەزمۇندا قانداق مەنىنى بىلدۈرىدۇ؟",
+   "options": [
+    "باشقىلارغا ياردەم بېرىش ۋە كەمتەرلىك بىلەن مۇئامىلە قىلىشنى بىلدۈرىدۇ",
+    "ئۆزىنى ئۈستۈن كۆرۈش ۋە خاتالىقتا چىڭ تۇرۇشقا مايىل ناچار ئەخلاقنى بىلدۈرىدۇ",
+    "ئادەمنىڭ جىسمانىي جەھەتتىن بىر ئىشنى قىلالماسلىقىنى بىلدۈرىدۇ",
+    "بىرەر ئىشنى تېز ۋە ئاسان ئورۇنلاش قابىلىيىتىنى بىلدۈرىدۇ"
+   ]
+  },
+  {
+   "id": "raw-3743a18b5965d725d647",
+   "subtask": "T2.1",
+   "language": "uz",
+   "format": "completion",
+   "question": "Frazeologik birliklar har bir tilning muhim qismi bo‘lib, ular ______ aks ettiradi."
+  },
+  {
+   "id": "raw-a126b5d447490b6e983c",
+   "subtask": "T2.1",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "«Toqati toq bo‘lmoq» frazemasi ushbu manbaga ko‘ra nimani anglatadi?",
+   "options": [
+    "Qarimoq va kuchdan qolmoq",
+    "Xursand bo‘lmoq",
+    "Yosh bo‘lmoq",
+    "Sabri tugamoq"
+   ]
+  },
+  {
+   "id": "raw-ec4b3a4921c95b240d07",
+   "subtask": "T2.2",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Frazeologizmi bədii əsərdən tərcümə edərkən tərcüməçi nədən uzaqlaşmamalıdır?",
+   "options": [
+    "Tərcüməçinin şəxsi gündəlik təcrübəsindən",
+    "İfadənin yalnız hərfi formasından",
+    "Bədii əsərin kontekstindən",
+    "Mənbə mətnin əlifba sırasından"
+   ]
+  },
+  {
+   "id": "raw-0f4c467a52050fcc599d",
+   "subtask": "T2.2",
+   "language": "az",
+   "format": "mcqa",
+   "question": "“Başlarını aşağı dikib” ifadəsi hansı mənanı bildirir?",
+   "options": [
+    "Qələbə qazandıqlarını",
+    "Yaxşı iş görməyə hazır olduqlarını",
+    "Dünyaya qayıtmaq istədiklərini",
+    "Günahlarından utandıqlarını"
+   ]
+  },
+  {
+   "id": "raw-48f6709f41da4d70f6d6",
+   "subtask": "T2.2",
+   "language": "kk",
+   "format": "completion",
+   "question": "Адамдарды бір ортаға жинау мағынасындағы «басын қосу» тіркесін қолданып, сөйлемді толықтырыңыз: «Журналдың мақсаты — мақсатшыл жастардың басын ______ ақпарат кеңістігін құру.»"
+  },
+  {
+   "id": "raw-071a91d704f760cbb0c2",
+   "subtask": "T2.2",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«Тұсаукесері өтеді» тіркесі қандай мағынаны білдіреді?",
+   "options": [
+    "Сөздік тек бір тілде жарық көреді",
+    "Мемлекеттік тілдің қолданылу аясы тартылады",
+    "Жаңа еңбекті көпшілікке таныстыру рәсімі болады",
+    "Кітапханадағы барлық кітап қайта басылады"
+   ]
+  },
+  {
+   "id": "raw-14b3c88ce1b927d43c79",
+   "subtask": "T2.2",
+   "language": "tr",
+   "format": "completion",
+   "question": "“Kafa tutmak”, boyun ___, karşı gelmek ve diklenmek anlamına gelir."
+  },
+  {
+   "id": "q-b8b5151c6c25b0eb6c60abaa",
+   "subtask": "T2.2",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "“Mecnun oldum yol üstünde oturdum / Kınamayın ağalar ben aklımı yitirdim” dizelerinde “aklımı yitirdim” sözü, anlatıcının hangi durumu yaşadığını ifade eder?",
+   "options": [
+    "Bir kişiye kızıp onunla konuşmayı reddetmesini",
+    "Kendini kaybedip sağlıklı düşünemez hâle gelmesini",
+    "Uzun süre yürüdüğü için bedensel olarak yorulmasını",
+    "Borçlanıp maddi sıkıntıya girmesini"
+   ]
+  },
+  {
+   "id": "raw-353aaaab0c9db0d4c111",
+   "subtask": "T2.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "«خاتالىقتا چىڭ تۇرۇش» دېگەن ئىبارە بۇ مەزمۇندا نېمىنى بىلدۈرىدۇ؟",
+   "options": [
+    "ئادەمنىڭ ئۆزىگە بېرىلگەن نەسىھەتنى دەرھال قوبۇل قىلىپ، ئۇنى ئەمەلىيەتتە كۆرسىتىشىنى بىلدۈرىدۇ",
+    "ئادەمنىڭ خاتالىقىنى ئېتىراپ قىلىپ، دەرھال توغرا يولغا قايتىشىنى بىلدۈرىدۇ",
+    "ئادەمنىڭ باشقىلارنىڭ خاتالىقىنى تەنقىد قىلماي، سۈكۈت قىلىشىنى بىلدۈرىدۇ",
+    "ئادەم خاتالىقىنى بىلىپ تۇرۇپ، ئۇنىڭدىن ۋاز كەچمەي ۋە ھەقكە قايتماي داۋام قىلىشىنى بىلدۈرىدۇ"
+   ]
+  },
+  {
+   "id": "raw-7e34741a744a38ba8b47",
+   "subtask": "T2.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "«ئۇ كىشىنى ئوڭ قول بىلەن يېيىشكە كىبىرىسى توسقۇنلۇق قىلدى» دېگەن جۈملە بۇ مەزمۇندا نېمىنى بىلدۈرىدۇ؟",
+   "options": [
+    "ئۇ كىشى ئوڭ قول بىلەن يېيىش توغرىسىدىكى بۇيرۇقنى ئاڭلىمىدى",
+    "ئۇ كىشىنىڭ تەكەببۇرلۇقى ئۇنىڭ پەيغەمبەرنىڭ بۇيرۇقىغا ئەمەل قىلىشىغا توسقۇن بولدى",
+    "ئۇ كىشىنىڭ ئوڭ قولى جىسمانىي يارىلىنىش سەۋەبىدىن ھەرىكەت قىلالمىدى",
+    "ئۇ كىشىنىڭ ئوڭ قولىدا يېيىشكە يېتەرلىك يېمەكلىك يوق ئىدى"
+   ]
+  },
+  {
+   "id": "raw-fa89f2f098561d0f0863",
+   "subtask": "T2.2",
+   "language": "uz",
+   "format": "completion",
+   "question": "“Gwenchhanayo” iborasining qo‘llanilishini o‘rganishda ______ tahlil qilinadi."
+  },
+  {
+   "id": "raw-8e886ba38f6102ab0945",
+   "subtask": "T2.2",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Badiiy asarda qo‘llangan frazeologizmlarning ifoda va mazmun planini anglamaslikning eng avvalo qanday oqibati bor?",
+   "options": [
+    "Qahramonlar ruhiyatini idrok etish osonlashadi",
+    "Muallifning niyati to‘liqroq tushuniladi",
+    "O‘quvchi va muallif o‘rtasidagi estetik muloqot uziladi",
+    "Asarning tasviriy rang-barangligi kuchayadi"
+   ]
+  },
+  {
+   "id": "raw-afcc12cb36b6a18ea9b2",
+   "subtask": "T2.3",
+   "language": "az",
+   "format": "completion",
+   "question": "Frazeologizmin tərcüməsində ilk başlıca məqam onu ______."
+  },
+  {
+   "id": "raw-6bdd7e55807afad8ec76",
+   "subtask": "T2.3",
+   "language": "az",
+   "format": "mcqa",
+   "question": "“Gözlərin gözəldir” ifadəsi hansı vəziyyətdə işlənir?",
+   "options": [
+    "Yalnız gözlərin fiziki görünüşünü təsvir etmək üçün",
+    "Mənfi münasibət bildirmək üçün",
+    "Hər hansı insan, geyim və ya hadisə haqqında müsbət fikir söylənənə cavab olaraq",
+    "Yalnız frazeoloji ifadənin tərcüməsini göstərmək üçün"
+   ]
+  },
+  {
+   "id": "raw-48bc5798c02149245b77",
+   "subtask": "T2.3",
+   "language": "kk",
+   "format": "completion",
+   "question": "Сөйлемді толықтырыңыз: Фразеологизмдерді __________ пайдалана білу сөйлеушінің тіл байлығы мен дүниетанымын танытады."
+  },
+  {
+   "id": "raw-6214320e7b722bae5991",
+   "subtask": "T2.3",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "«Назарларыңызға ... ұсынамыз» орамы қай жағдайда табиғи қолданылады?",
+   "options": [
+    "Оқырманға таңдалған шығарманы таныстырғанда",
+    "Байқау нәтижесін жасырып қалғанда",
+    "Қатысушылардың мекенжайын көрсеткенде",
+    "Автордан жариялауға рұқсат сұрағанда"
+   ]
+  },
+  {
+   "id": "raw-2de15b3119535ae18745",
+   "subtask": "T2.3",
+   "language": "tr",
+   "format": "completion",
+   "question": "“Allah iyiliğini versin” ifadesi, karşısındakine yumuşak ve onu kırmayacak şekilde ___ göstermek için kullanılabilir."
+  },
+  {
+   "id": "raw-4e2ebbbabcd4e90b4fa1",
+   "subtask": "T2.3",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "“Eline sağlık” ifadesinin doğal kullanım koşulu aşağıdakilerden hangisidir?",
+   "options": [
+    "Bir anlaşmazlıkta karşı tarafı suçlarken",
+    "Birinin yaptığı işi veya hazırladığı şeyi beğenip emeğini takdir ederken",
+    "Bir yolculuğun ne zaman başlayacağını bildirirken",
+    "Birinden gizli bir bilgiyi saklamasını isterken"
+   ]
+  },
+  {
+   "id": "raw-9f5f1991e7e7af628465",
+   "subtask": "T2.3",
+   "language": "ug",
+   "format": "completion",
+   "question": "بىر ئادەم ئۆزىنىڭ خاتا ئىكەنلىكىنى بىلىپ تۇرۇپ، ھەقكە قايتماي داۋام قىلسا، ئۇ خاتالىقتا ________."
+  },
+  {
+   "id": "raw-9d2ff2543faa49695a09",
+   "subtask": "T2.3",
+   "language": "ug",
+   "format": "completion",
+   "question": "«يەنە كۆرۈشكۈچە» دېگەندىن كېيىن خوشلىشىش جۈملىسىنى تولۇقلاڭ: «خەيرى خوش، ____________»"
+  },
+  {
+   "id": "raw-140d0a7640b687ef1551",
+   "subtask": "T2.3",
+   "language": "uz",
+   "format": "completion",
+   "question": "«Osongina aldanib qolmoq» ma’nosidagi iborani qo‘llab gapni to‘ldiring: «U aldagan kishining gaplariga ishonib, ______.»"
+  },
+  {
+   "id": "raw-400ef032702d9b592830",
+   "subtask": "T2.3",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Koreys tilida “괜찮아요” uzr so‘ralganda odatda qanday ma’noni anglatadi?",
+   "options": [
+    "Ertaga bo‘ladimi?",
+    "Ha, bo‘ladi",
+    "Hechqisi yo‘q",
+    "Yo‘q, rahmat / kerak emas"
+   ]
+  }
+ ]
+}

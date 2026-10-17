@@ -1,0 +1,213 @@
+# SIGTURK 2027 Shared Task: evaluator
+
+This repository runs a model on the SIGTURK 2027 tasks and scores its answers. It covers the Text / LLM track
+(T1–T4) and the Vision / VLM track (V1) in five Turkic languages: Turkish (tr), Azerbaijani (az), Kazakh (kk),
+Uzbek (uz) and Uyghur (ug).
+
+- Tasks and rules: https://sigturk2027.github.io
+- Validation data: [`metunlp/sigturk2027sharedtask`](https://huggingface.co/datasets/metunlp/sigturk2027sharedtask)
+  on Hugging Face (gated: accept the terms on the dataset page first)
+
+The validation answers are not public. The organizers score submissions with them. `data/sample` holds small
+examples with answers, so you can try the scorer.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| [`evaluate.py`](evaluate.py) | Runs a Hugging Face `transformers` model on the tasks (`run`) and scores predictions (`score`). |
+| [`submission.py`](submission.py) | Checks a submission CSV against the questions and converts it into prediction files. |
+| [`prompts.json`](prompts.json) | The instructions given to the model, per task format and language. |
+| [`api_baseline.py`](api_baseline.py) | Runs hosted models (OpenRouter, Gemini API) with the same prompts; used for the organizers' baselines. |
+| [`data/sample/`](data/sample) | Example questions and answers in the task formats (not from the validation set). |
+| [`tests/`](tests) | Tests for scoring, prompts, the V1 reader and the CSV check. |
+
+## Install
+
+```bash
+pip install "transformers>=4.56" accelerate torch pillow huggingface_hub
+```
+
+`api_baseline.py` also needs `httpx`.
+
+## Quick start
+
+Try the scorer on the sample data (it has answers, so `run` scores at the end):
+
+```bash
+python evaluate.py run --model meta-llama/Llama-3.2-1B-Instruct --data data/sample --out runs/llama-1b
+python evaluate.py score --data data/sample --predictions runs/llama-1b
+```
+
+Run on the validation data:
+
+```bash
+hf auth login
+hf download metunlp/sigturk2027sharedtask --repo-type dataset --local-dir sigturk2027-data
+
+# Text track (T1–T4)
+python evaluate.py run --model meta-llama/Llama-3.2-1B-Instruct --data sigturk2027-data/llm/validation --out runs/llama-1b-val
+
+# Vision track (V1): the V1 questions and images come from the Hugging Face dataset
+python evaluate.py run --model Qwen/Qwen2.5-VL-3B-Instruct --vision --out runs/qwen-vl-3b-val
+```
+
+The validation data has no answers, so `run` writes the predictions and skips scoring.
+
+## Data
+
+| Task | Name | Formats | Languages |
+|---|---|---|---|
+| T1 | Cultural knowledge and references | multiple choice, fill in the blank | tr, az, kk, uz, ug |
+| T2 | Idioms and fixed expressions | multiple choice, fill in the blank | tr, az, kk, uz, ug |
+| T3 | Reading comprehension | multiple choice, fill in the blank, with a passage | tr, az, kk, uz, ug |
+| T4 | Cross-lingual cultural understanding | one question in several languages; scored by consistency | tr, az, kk, uz, ug |
+| V1 | Visual cultural grounding | multiple choice (MCQ), fill in the blank (BLANK), with a photo | tr, az, kk, uz, ug |
+
+**Text tasks (T1–T4).** A data folder holds `questions/<task>.json` and, where answers are available,
+`gold/<task>.json`:
+
+```json
+{"task": "T4", "items": [
+  {"id": "T4-05-tr", "subtask": "T4.1", "language": "tr", "group": "T4-05", "format": "mcqa",
+   "question": "Türk kahvesinin pişirildiği uzun saplı kabın adı hangisidir?",
+   "options": ["Güveç", "Cezve", "Semaver", "Sahan"]}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Question id; the key in prediction and answer files. |
+| `subtask`, `language` | Scores are grouped by these two. |
+| `format` | `mcqa` (multiple choice) or `completion` (fill in the blank). |
+| `options` | `mcqa` only: 4 options, shown as A–D in this order. |
+| `passage` | T3 only: the text the question is about. |
+| `group` | T4: the language versions of one question share it. |
+
+Answer file: `{"task": "T4", "answers": {"T4-05-tr": {"answer": "B", "answer_text": "Cezve"}, "T4-01-tr": {"answers": ["Köroğlu"]}}}`.
+A `completion` question lists every accepted spelling.
+
+**Vision task (V1).** `evaluate.py` reads the `vlm/validation/` folder of the Hugging Face dataset
+(`metadata.jsonl` + `images/`) and keeps it in the Hugging Face cache. Use `--v1 <repo id | local folder>` (or the
+environment variable `SIGTURK_V1`) to read it from somewhere else. Each line of `metadata.jsonl` is one question in
+one language:
+
+| Field | Use |
+|---|---|
+| `rendering_id` | Question id; the key in prediction files. |
+| `question_id` | The language versions of one question share it. |
+| `photo_id` | The photo; its middle part is the source culture (`V1-AZ-001` → `az`). |
+| `format` | `multiple_choice` → MCQ, `fill_blank` → BLANK. |
+| `file_name` | Image path, relative to the folder. |
+| `question`, `options` | Question text; 4 options for multiple choice. |
+
+## Prompts
+
+Each question becomes one user message, formatted with the model's own chat template. The instruction comes from
+[`prompts.json`](prompts.json). By default it is in the language of the question (`--instruction-lang item`);
+`--instruction-lang en` (or `tr`, `az`, `kk`, `uz`, `ug`) uses one language for all questions.
+
+| Format | Instruction parts, in order |
+|---|---|
+| Fill in the blank | [T3: `read`] `fill` [hint for T2, T3 or T4] `fill_rule` |
+| Multiple choice | [T3: `read`] `choose` `choose_rule` |
+
+Then follow the passage (T3) and the question. Example (T2, `--instruction-lang en`):
+
+```
+Fill in the blank (____) in the text below. The blank is one word of an idiom or proverb. Write only the
+missing word or expression, in the form that fits the sentence. Do not explain.
+
+<question with ____>
+```
+
+V1 uses a generic English instruction (`Question:` + options, or the fill-in instruction). The non-English
+instructions are model-written; a native-speaker check is ongoing.
+
+Generation is greedy (`do_sample=False`), at most `--max-new-tokens` tokens (default 32; raise it for reasoning
+models). Images are resized so that the longest side is at most 1024 px. `run` saves after each batch and resumes
+an interrupted run.
+
+## Scoring
+
+**Multiple choice: accuracy.** The scorer takes the option letter from the answer (`B`, `(B)`, `**B**`, `B) Cezve`,
+`Answer: B`, a Cyrillic `В`). If there is no letter, an answer that equals one option's text, or contains the
+text of exactly one option, selects that option.
+
+**Fill in the blank: exact match.** After normalization, the answer must equal one of the accepted answers. A
+leading label (`Answer:`, `Cevap:`, `Cavab:`, `Javob:`, `Жауап:` …) is removed first. Containing the answer is not
+enough: `"I think Cezve"` is wrong for `Cezve`. In T1–T4, words the model copies from right before or after the
+blank are removed, and the rest must still match exactly.
+
+| Normalization | Languages |
+|---|---|
+| Unicode NFC | all |
+| Language-specific lower case: I→ı, İ→i | tr, az |
+| Lower case | all |
+| Apostrophe variants (ʻ ‘ ’ ʼ \` ´) unified | all |
+| Punctuation and symbols → space | all |
+| `<think>…</think>` removed | all |
+| Arabic-script diacritics and tatweel removed | all (matters for ug) |
+
+ı and i are not folded: `Istanbul` is correct only if it is an accepted spelling.
+
+**Missing predictions count as wrong.**
+
+**Macro averages only.** cell = mean item score in one (subtask, language); subtask = mean of its language cells;
+task = mean of its subtasks. **T4 is scored by consistency:** a question counts only if every language version is
+answered correctly; T4 = mean over its subtasks of the share of consistent questions.
+
+**Ranking scores**
+
+| Track | Score |
+|---|---|
+| Text / LLM | Culture Score = mean(T1, T2). T3 and T4 are reported separately. |
+| Vision / VLM | V1 = mean(MCQ, BLANK). |
+
+Per-language scores, per-format scores and the V1 breakdown by source culture are reported for analysis only.
+
+## Outputs
+
+```
+runs/<model>/
+  T1.json        predictions: {"model", "task", "instruction_lang", "predictions": {id: answer}}
+  summary.json   all scores (culture_score, reported_separately, vlm_puani = V1 score, tasks.<task>, missing_predictions)
+  items.csv      one row per question: id, task, subtask, language, format, gold, response, extracted, score
+```
+
+Predictions made with any other stack (vLLM, an API) can be scored the same way: write `<task>.json` in this
+format and run `evaluate.py score`.
+
+## Submission CSV
+
+Send one CSV per track: UTF-8 (a BOM is accepted), header `id,prediction`, one row per question. Text tasks use
+the item `id`; V1 uses the `rendering_id`. Quote answers that contain commas, quotes or line breaks (standard CSV).
+If you use `evaluate.py run`, take the rows from the `predictions` field of each `<task>.json`.
+
+Check the file before you send it:
+
+```bash
+python submission.py --csv team.csv --data sigturk2027-data/llm/validation
+```
+
+The check reads only the questions; for V1 rows it reads the V1 questions from the Hugging Face dataset. A wrong header, a row without exactly two columns, a duplicate `id` or an `id`
+that is not a question rejects the file. Missing ids are reported; they count as wrong.
+
+## API baselines
+
+`api_baseline.py` sends the same prompts to hosted models and writes predictions in the same format. The
+organizers used it for the baseline scores. Decoding is greedy, with no tools and no web search; `--reasoning` sets
+the reasoning level. It needs `OPENROUTER_API_KEY` or `METU_GEMINI_API_KEY`.
+
+```bash
+python api_baseline.py --provider openrouter --model <model id> --data sigturk2027-data/llm/validation --out runs/<name>
+```
+
+## Tests
+
+```bash
+uvx --with huggingface_hub pytest tests
+```
+
+## License
+
+To be decided before the public release (placeholder).

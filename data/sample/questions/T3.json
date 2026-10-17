@@ -1,0 +1,240 @@
+{
+ "task": "T3",
+ "task_name": "Türk Dillerinde Okuduğunu Anlama",
+ "split": "sample",
+ "source": "questions.csv (draft T4, with passages)",
+ "items": [
+  {
+   "id": "raw-ab61e2634444941b0f69",
+   "subtask": "T3.1",
+   "language": "az",
+   "format": "completion",
+   "question": "Xatirələrin Ə.Ağaoğlu qələmindən çıxmış tam mətnini əldə etmək üçün göstərilən səylər indiyədək ___.",
+   "passage": "Təəssüf ki, xatirələrin Ə.Ağaoğlu qələmindən çıxmış tam mətnini (avtoqraf, yaxud makina yazısı) əldə etmək üçün göstərdiyimiz səylər indiyədək nəticə verməmişdir. Əsərin mükəmməl elmi nəşrini yalnız bundan sonra hazırlamaq mümkün olacaqdır."
+  },
+  {
+   "id": "raw-13822990cf54f60687c3",
+   "subtask": "T3.1",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Parçaya görə, bir dəstə ədib bir yerə yığışaraq nə edir?",
+   "options": [
+    "Oxucularla görüş keçirir.",
+    "Mətnləri dəyərləndirir.",
+    "Yeni şeirlər yazır.",
+    "Bədii mətnləri çap edir."
+   ],
+   "passage": "Yaddaşsızlıq nə törədib? Bir dəstə ədib bir yerə yığışıb mətnləri dəyərləndirirlər, həm də necə? Özləri anlamadıqları mətnləri. Ölkədə bədii mətni, əsl mətni kimlər yazır? Neçə adam yazır? Ümumən varmı? Amma ekspert nə qədər desən."
+  },
+  {
+   "id": "raw-6d2beea2a204df1b0629",
+   "subtask": "T3.1",
+   "language": "kk",
+   "format": "completion",
+   "question": "Пасажға сәйкес, авторды ертегі әлеміне жетелеп әкелген — ______.",
+   "passage": "«Шынымды айтсам, ертегі жазу үш ұйықтасам түсіме кірмеген. Осыдан 5 жыл бұрын біреу «сен ертегі жазып, көпшіліктің алдында таныстырылым өткізесің» десе, сенбес едім. Өйткені ол кезде мен бала әлемінен де, ертегі әлемінен де алыс болатынмын. Мені осы ғажайып әлемге жетелеп әкелген – ұлым Барысхан. Ол үнемі кез келген нәрсені ертегіге айналдыруымды сұрап, «ертегі оқып бер», «ертегі айтып бер» дейтін. Үйдегі есіктен бастап, қабырға, көрпе-жастық, ыдыс-аяқ — бәрі біздің ертегіміздің кейіпкеріне айналатын. Мысалы, ұйықтар алдында «перде мен жастық туралы», «көрпе мен аю туралы» ертегі сұрайтын. Біз қиялдан құрап, айтып беріп жүрдік."
+  },
+  {
+   "id": "q-81759624c94a16d7a6e63066",
+   "subtask": "T3.1",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "Мәтінге сәйкес, кітаптың мақсатты оқырмандары мен тұсаукесерге қатысушылар тобы дұрыс ажыратылған нұсқаны көрсетіңіз.",
+   "options": [
+    "Кітап бүлдіршін қазақ балаларына, корей тілін үйренуші студенттерге және корей мәдениеті мен экономикасына қызығушыларға арналған; тұсаукесерге дипломаттар, мемлекеттік қызметкерлер, бизнес өкілдері, қаламгерлер және БАҚ өкілдері қатысады.",
+    "Кітап бүлдіршін қазақ балаларына, мемлекеттік қызметкерлерге және корей мәдениеті мен экономикасына қызығушыларға арналған; тұсаукесерге дипломаттар, корей тілін үйренуші студенттер, бизнес өкілдері, қаламгерлер және БАҚ өкілдері қатысады.",
+    "Кітап бүлдіршін қазақ балаларына, корей тілін үйренуші студенттерге және дипломаттарға арналған; тұсаукесерге корей мәдениеті мен экономикасына қызығушылар, мемлекеттік қызметкерлер, бизнес өкілдері, қаламгерлер және БАҚ өкілдері қатысады.",
+    "Кітап дипломаттарға, мемлекеттік қызметкерлерге және бизнес өкілдеріне арналған; тұсаукесерге бүлдіршін қазақ балалары, корей тілін үйренуші студенттер, корей мәдениеті мен экономикасына қызығушылар, қаламгерлер және БАҚ өкілдері қатысады."
+   ],
+   "passage": "22 тамызда Астанадағы Корей елшілігіне қарасты «Корей мәдениеті» орталығында «Фолиант» баспасы басып шығарған «Корей ертегілері» кітабының тұсаукесері өтеді. Корей тілінен қазақшаға алғаш аударылып, оқырманға ұсынылып отырған аталмыш кітаптың авторы есімі елімізге танымал бола бастаған шығыстанушы, аудармашы, жергілікті және мемлекеттік басқару саласының маманы Дастан Ақаш. Корей елінің еңбекқорлығын, адалдығын, мейірім-қайырылымдығын, ізетті де, ізгі қасиеттерін арқау еткен ертегілердің тілі тартымды, мазмұны бай. Бір сөзбен айтқанда, балалар санасына лайықты тілмен аударылған кітаптағы 10 ертегінің оқырманды ойлантып-толғантары, бей-жәй қалдырмасы анық. Кітап бүлдіршін қазақ балаларына ғана емес, корей тілін үйренуші студент жастарға, корей мәдениеті мен экономикасына қызығушыларға арналған. Корей ертегілерінің тұңғыш қазақ тілінде жарық көруіне байланысты тұсаукесер рәсіміне дипломаттар, мемлекеттік қызметкерлер, бизнес өкілдері, еңбектері елге мәлім қаламгерлер мен БАҚ өкілдері қатысады. Айта кетейік, жақсылықтың көшбасшысы болған баспа өзінің жақсы істерін алдағы уақыттарда да жалғастырмақ ойда. Кішкентай оқырмандар жуық арада «Корей ертегілерінің» екінші кітабымен де қауышатын болады."
+  },
+  {
+   "id": "raw-58ade816f8e7de73ab43",
+   "subtask": "T3.1",
+   "language": "tr",
+   "format": "completion",
+   "question": "Pasaja göre Fatma Önkol, Yaşayan İnsan Hazinesi Türkiye Ulusal Envanteri’ne 2021 yılında ______ olarak kaydedilmiştir.",
+   "passage": " \nMillî Folklor, 2022, Yıl 34, Cilt 17, Sayı 134 \n \nhttp://www.millifolklor.com  205 \n \ncömertlikten doğruluğa, aile birliğinin öneminden çalışkan olmaya, kıvrak zekâdan iyi-\nliğe kadar daha birçok kültürel unsur masal metinleri aracılığıyla okura aktarılm aktadır.  \nRepertuvarında bulundurduğu tespit edilen bir kısmı unutulmuş bir kısmı ise unutul-\nmaya yüz tutmuş toplam 103 masalı geleneğe uygun bir şekilde aktaran masal anası \nFatma Önkol, UNESCO Somut Olmayan Kültürel Miras Sözleşmesi çerçevesinde yer \nalan Yaşayan İnsan Hazinesi Türkiye Ulusal Envanteri’ne  2021 yılında masal anlatıcısı \nolarak kaydedilmiştir. Masal alanında, Yaşayan İnsan Hazinesi olarak kaydedilen ilk an-\nlatıcı olan Fatma Önkol’un bu özel konumu dikkate alındığında masal anası Fatma Ön-\nkol’u ve Fatma Önkol’dan derlenen masalların bir kısmını içeren bu çalışma nın Türk \nHalk Bilimi alanı başta olmak üzere masala gönül veren herkes için de kıymetli bir eser \nolduğu söylenebilir. 2021 yılının sonlarında aramızdan ayrılan masal anamız Fatma Ön-\nkol’u bizlere ve gelecek nesillere bıraktığı bu değerli kültür hazinesi için rahmetle anıyor \nbu hazineyi bizlere ulaştıran oğlu Abd ulkadir Önkol’a da okurlar adına teşekkürlerimi \nsunuyorum. \n \n "
+  },
+  {
+   "id": "raw-9b8a9fdaafa784299252",
+   "subtask": "T3.1",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Pasaja göre Abdulkadir Önkol, 2013 yılında hangi kuruma Türk Dili ve Edebiyatı öğretmeni olarak atanmıştır?",
+   "options": [
+    "Ankara Hacı Bayram Veli Üniversitesine",
+    "Gazi Üniversitesine",
+    "Cibali Lisesine",
+    "Gürpınar Azime Yılmaz Anadolu Lisesine"
+   ],
+   "passage": " \n204  http://www.millifolklor.com \n \nAbdulkadir Önkol, Anadolu’nun Yaşayan Masalları Geleneğin Masal \nAnası Fatma Önkol’un Dilinden Masallar, Ankara: Karakum Yayınevi, \n2021, ISBN: 978-605-2290-49-1. 134 Sayfa. \n \nArş. Gör. Aysun Ezgi YILMAZ* \n \nGazi Üniversitesi, Sosyal Bilimler Enstitüsü Türk Halk Bilimi anabilim dalında yük-\nsek lisans eğitimini 2015 yılında Doç. Dr. Evrim Ölçer Özünel danışmanlığında hazırla-\ndığı “Fatma Önkol’un Masal Anlatıcılığı ve Masalların Anlatıcı - Dinleyici ve Anlatım \nOrtamı Açısından İncelenmesi” başlıklı teziyle tamamlayan Abd ulkadir Önkol, 2013 yı-\nlında Millî Eğitim Bakanlığına bağlı Cibali Lisesine Türk Dili ve Edebiyatı öğretmeni \nolarak atanmıştır. Görevine Gürpınar Azime Yılmaz Anadolu Lisesinde devam eden, ay-\nrıca yurt içi ve yurt dışında kongre, konferans, proje vb. bilimsel etkinliklere katılan Ön-\nkol, Ankara Hacı Bayram Veli Üniversitesi’nde Türk Halk Bilimi anabilim dalında 2017 \nyılında başladığı doktora eğitimine devam etmektedir.  \nAnnesinden dinlediği masalları, yük sek lisans tezi aracılığıyla geniş kitlelere ulaş-\ntırma hayaliyle yola çıktığı serüvenin bir sonucu olarak nitelendirilebilecek bu çalışmayı \n“Çocukluğumun kitaplaşmış hâlidir.” cümlesiyle özetleyen Önkol’un bu eseri, iki ana bö-\nlümden oluşmaktadır: Eserin ilk bölümü, yer aldığı çeşitli projelerle masalların gelenek-\nten geleceğe ulaşmasında aktif rol oynayan Ankara Hacı Bayram Veli Üniversitesi, Türk \nHalk Bilimi Bölümü öğretim üyesi Doç. Dr. Evrim Ölçer Özünel’in sunumuyla başla-\nmaktadır. Sunum kısmının ardından ön söz, sonrasında da Masal Anası Fatma Önkol’un \nöz yaşam öyküsünü, tecrübelerini ve bilgeliğini ortaya koyan bağlamsal çalışmalarda an-\nlatıcının yerini ve önemini anlatan bir bölüm yer almaktadır. Eserin ilk bölümü olarak \ndeğerlendirilecek bu bölümün ardından masal anası Fatma Önkol’dan derlenen 58 masa-\nlın yer aldığı masal metinlerinden oluşan ikinci bölüm gelmektedir.  \nKitabın ilk bölümünde, masal anası/anlatıcısı Fatma Önkol’un öz yaşam öyküsü \nkapsamlı şekilde yer almaktadır. Masallar her ne kadar evrens el motiflere sahip olsa da \nmasalların her anlatışta içinde bulunulan bağlama göre yeniden şekillendiği anlatıcının \nsahip olduğu inanç dünyası, değerleri, eğitimi, yaşanmışlıkları gibi birçok dinamiği yan-\nsıttığı bilinmektedir. Bu açıdan masal anası Fatma Önkol’un gelenekten günümüze aktar-\ndığı masal metinlerine geçmeden önce onun öz yaşam öyküsünün kapsamlı olarak ele \nalınması anlattığı masalların anlamlandırılması açısından doğru bir yaklaşımdır. Kitabın \nbu bölümünde, resmi kayıtlara göre 1949 yılında Kahram anmaraş’ın Merkez ilçesine \nbağlı Hartlap köyünde doğan Fatma Önkol’un aile yaşamı, eğitim durumu, masalla nasıl \ntanıştığı ve masalları kimlerden öğrendiği, masal seçimini nasıl yaptığı, taşıdığı inanç ve \ndeğerleri, masal anlatımı için seçtiği kıyafetler, a nlatım sürecinde kullandığı jest ve mi-\nmikler, anlatıcının yetiştiği coğrafya ve bu coğrafyadaki kültürel değerlere kadar birçok \nözelliği kap"
+  },
+  {
+   "id": "raw-2bdc52831ce1ad8814e7",
+   "subtask": "T3.1",
+   "language": "ug",
+   "format": "completion",
+   "question": "پاساژقا ئاساسەن، ھەر تۈرلۈك گىياھلار كامالىتىگە ئېرىشكەندىن كېيىن، ئەمدى تېزدىن ______ ئېغىپ كېتىدىغانلىقى بەلگىلىك ئىدى.",
+   "passage": "ئىيۇل ئېيىنىڭ سوڭ (ئاخىرقى) كۈنلىرى ئىدى. تەبىئەت ئالىمىدىكى ھەر تۈرلۈك گىياھلار كامالىتىگە ئېرىشىپ، ئەمدى تېزدىن زاۋال يېقىغا ئېغىپ كېتىدىغانلىقى تۈرلۈك ئالامەتلەردىن بەلگىلىك ئىدى. بوستانلار سارغايغان، بىۋاقت، قايغۇلۇق بىر تۈردە. ئۇنىڭدا ئاخشامدىن ساباھ (سەھەر) گە قەدەر «قىزىلگۈل» گە بېقىپ مۇڭلىنىپ، ئۇنىڭ سۇلمىغىنىغا مىننەتدار بولۇپ، مەھزۇنانە (غېرىبانە) سۈرەتتە سايراشلىرى بىلەن، بىۋاقت كۆڭۈللەرنى بېيىتىپ، دەردلىك كۆڭۈللەرنى شادلاندۇرۇپ ئالغۇچى بۇلبۇللار ئاللىقاچان «ئەلۋىدا!» ئېيتقان ئىدى. تاڭمۇ يەر يۈزىگە نۇرىنى تۈرلۈك مۇزىكا تاۋۇشلىرى ئىچىدە تۈگۈل (ئەمەس)، ساكىنانە (جىمجىت) سۈرەتتە چاچار ئىدى. بۇ ۋاقت ئىنسانلار غەپلەت ئۇيقۇسىدا ياتار ئىدى. تېزدىن يەر شارىنى ئوزۇقلاندۇرۇپ، جەننەت ھالىغا كەلتۈرگۈچى يېشىللىق ئالىمى يامان ھالدا يوقلۇق ئالىمىگە سەپەر ئەتكەچكە، ئۇلارنىڭ سارغايغان جەسىدى تەقدىر قولى بىلەن ئاق كېپىنىگە ئورۇلۇپ ئادەملەردىن يىراقلاپ كەتكەچكە، بۇ ھالەتتىن ئويلىنىپ، مىسكىن ھالدا قايغۇرغۇچى يوق ئىدى."
+  },
+  {
+   "id": "raw-ff7957dae1d4df6ce02f",
+   "subtask": "T3.1",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "پاساژنىڭ ئاخىرىدا قايسى ۋاقىت ۋە جاي كۆرسىتىلگەن؟",
+   "options": [
+    "2005-يىلى 5-ئاي ۋە خوتەن",
+    "2005-يىلى 5-ئاي ۋە يەكەن",
+    "2005-يىلى 7-ئاي ۋە يەكەن",
+    "2005-يىلى 7-ئاي ۋە تەڭرىتېغى"
+   ],
+   "passage": "كىملەر بار شەھرىزات ئىيىتقاندا چۆچەك!!!، ئەبەدىلىك چۇقاندا ۋەتەن. تۇيۇقسىز يالقۇندا كويىدۇ كۇللەر ، ھاياتتىن ۋە قاندىن كۈتتۈم يارىلىش……… قانغا بويىلىپ كەلمەكتە چۈشلەر.!!! بۇ كەپەم  قانىغان سۆيۈملۈك ۋەتەن ، گۇناھى بۇغدايدىن ئىزلەيمەن سىنى. قاناپ كەتكەن زەيتۇن شىخىدا ، كەپتەر چىشلەپ قايتماقتا مىنى. بۇ كەپەمدە قاناپ كەتكۇم يوق ، مەن ھەجەپ سېغىندىم توپان سۇيىنى.!! كىملەربار شەھرىزات ئىيىتقاندا چۆچەك!!!، ئوزۇمگە ئوت قويدۇم ..كەلگەندە توپان. تۇيۇقسىز يالقۇندا كويگەندە كۇللەر ، ئاھ!!جىنىم  سەنمىدىڭ مۇڭلۇق يىغلىغان. . مىنى چىشلەپ يانغاندا  كەپتەر ، سىنىڭ ئىسمىڭ سەنەم ئىدى –ھە. ماكانسىز سەرسان كۇنلىرىم ئارا ، ئاۋۇ،! قۇياش ماڭا كەلمەكتە . كىملەر بار شەھرىزات ئىيىتقاندا چۆچەك!!!، شۇ دىۋىلەر ئوخشايدۇ كىمگە. ئىسقىرتىپ كېلىمەن زەيتۇن شېخىدا ، تۇيۇقسىز ئوت كىتىپ قالسا ئۆيئۈمگە .؟؟؟!!! 2005-يىلى 5-ئاي (يەكەن)"
+  },
+  {
+   "id": "raw-be2fbd5d4be21f7da033",
+   "subtask": "T3.1",
+   "language": "uz",
+   "format": "completion",
+   "question": "Hikoyachining so‘zlariga ko‘ra, Qorbobo Yangi yil bayramida bolalarni tabriklab, ularga ______.",
+   "passage": "Hovlimiz Kuytan tog‘ining archazor yonbag‘rida bo‘lib, tevaragi pastak devor bilan o‘ralgandi. Lekin, ayvondan turib qarasangiz, devorlar ko‘rinmaydi: daraxtlar shunaqa qalin. Bu daraxtlar orasida bir tup archa ham bor edi. Men shu hovlida to‘rt faslni kuzatib, to‘rt faslni qarshilardim. Lekin, bular orasida eng yaxshi ko‘rganim — qish fasli edi. Gap shundaki, men qish mahalida, qish bo‘lganda ham qirchillama kunida, birinchi yanvarga o‘tar kechasi, Qorbobo kelishidan sal oldin tug‘ilgan ekanman. Shuning uchun mendan biron kishi, dunyoga kelib, ko‘zingni ochib, ilk bor ko‘rgan narsang nima, deb so‘rasa, onamdan keyin qishni, qorni, Qorboboni ko‘rganman, deyman. Xullas, bu to‘rttalasini ham yaxshi ko‘rardim. Biroq, ko‘p o‘tmay bularning bittasiga shubha tug‘ildi-yu, hammasiga bo‘lgan muhabbatim shubha ostida qoldi. Hovlimiz etagidagi do‘nglik ustida joylashgan maktabda Yangi yil bayrami bo‘ldi. Qorbobo keladi, degan gapni eshitiboq, o‘sha yoqqa qarab uchdim. Maktab zali, o‘rtada archa... Atrofda o‘quvchilar. Hammasining og‘zi qulog‘ida. Bayram! Nihoyat, Qorbobo keldi! Oppoq kiyingan, soqollari ham oq. Qo‘lida savatcha. Unda turli-tuman, qiziq-qiziq o‘yinchoqlar... «Bayramlaring muborak!» dedi Qorbobo. U uzoq yurtlardan, notanish bolalardan salom aytdi, ke-yin bizga sovg‘alar ulashdi, keyin ketdi... Ketdi! — Qaerga ketdilar? Qaerga? — deb so‘radim. Kimdir: — O’rmonga, — dedi. — O’rmonga! — Nimaga o‘rmonga ketdilar? — Qorbobo o‘rmonda yashaydi. Maktabdan chiqib, toptalib, sarg‘ayib qolgan qorli so‘qmokdan hovlimizga borarkanman, o‘rmonga qarardim. — Qorbobo o‘rmonga ketdi! — dedim onamga. Onam kulimsiradi. — Qachon keladilar? — Yanagi Yangi yilda. Men kuta boshladim. Bahorda ham, yozda ham, kuzda ham kutdim. Yana qor tushdi. Yana Yangi yil keldi. Maktabga yugurdim. Usha zal. O’quvchilar. Archa... Yana Qorbobo keldi! Bizni tabrikladi, salomlar aytdi, sovg‘alar berdi, yana... ketdi! Tashqariga chiqib, o‘sha qorli so‘qmokdan atrofga alanglab, uyga borayotgandim, o‘quvchilarning gapini eshitib qoldim: — Mana, Qorbobo. Shu odam — Qorbobo. — Qani? — so‘radim men alang-jalang bo‘lib. — Anovi ketayotgan muallim-da. — Yolg‘on! Qorbobo o‘rmonga ketdi. Bolalar mendan kulishdi, meni mazax qilishdi. — Nega Qorboboning o‘zi kelmadi? — Kelibdi-ku maktabga. — Yo‘q. U odam muallim ekan. Bolalar shunaqa dedi. — Shunaqa bo‘ladi-da rasmi, — dedi onam. — Nega? — alam bilan qichqirdim men. — Axir u kishi Qorbobo emas-ku. U kishi muallim-ku! Qorbobo o‘rmonda-ku! Onam menga qarab turdi-da: — Rost, Qorbobo o‘rmonda. Bu kishi muallim, dedi. — Nega kelmadilar o‘zlari? — U kishi boshqa maktablarga ketgan. Quvonganimni ko‘rsangiz! Hovliga chikdim. Devordan osha o‘rmonga ro‘para bo‘ldim. Sovuqda diydirab «Qorbobo, nimaga kelmadingiz?» dedim. Nazarimda, u kishi javob berganday bo‘ldi: «Kelgusi yil kelaman!» Lekin, kelgusi yili ham kelmadilar. Undan keyingi yillarda ham. Bu orada o‘zim ham o‘quvchi bo‘ldim va tushundim: Qorbobo degan kishi o‘rmonda bo‘lmas ekan, o‘shanda meni alda"
+  },
+  {
+   "id": "raw-2577ba6793dd769d8134",
+   "subtask": "T3.1",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Parchaga ko‘ra, “Uzoqdagi Dilnura” hikoyasi oxirida Kozimjonning qo‘lidan tushib singan qadah nimani anglatadi?",
+   "options": [
+    "Kozimjonning sun’iy dabdabali hayoti va xotirjamligining parchalanishini",
+    "Jamiyatning ma’naviy sog‘lomligini",
+    "Insoniyatga berilgan ilohiy imkoniyatni",
+    "Kozimjonning moddiy muvaffaqiyatini"
+   ],
+   "passage": " \n \n52 \nAbdurauf Fitratning 140 yilligiga bag‘ishlangan FILOLOGIYANING DOLZARB MASALALARI mavzusidagi respublika ilmiy-nazariy anjumani materiallari  \n \n \nUlug‘bek Hamdam qahramonlar xarakterini ochishda detallardan unumli foydalanadi. \nSindirilgan qadah: \"Uzoqdagi Dilnura\" hikoyasining oxirida Kozimjonning qo‘lidan qadahning tushib \nsinishi — uning sun’iy dabdabali hayoti va xotirjamligining parchalanishi ramzidir. Na’matak gullari: \n\"Na’matak\" hikoyasida butaning holati (gullashi yoki qurishi) jamiyatning ma’naviy sog‘lomligini \nko‘rsatuvchi obraz vazifasini o‘taydi. \n Ushbu hikoyalarda davr qahramonni emas, qahramon o‘zining tanlovi bilan davrning qiyofasini \nbelgilaydi. Ulug‘bek Hamdam o‘quvchini tashqi muvaffaqiyat ortidan quvmasdan, ichki dunyodagi \n\"na’matak\"larni asrab qolishga chaqiradi. Ushbu tahlillar ko‘rsatadiki, yozuvchi nasrida psixo logizm \nva falsafiylik yetakchi o‘rin egallaydi. \nUlug‘bek Hamdam hikoyalarida har bir detal ma’lum bir g‘oyaviy yukni tashuvchi semiotik \nbirlik (belgi) hisoblanadi. \nHikoyada na’matak butasi o‘suvchi \"ajriqzor qattiq yer\" — bu turg‘unlik va inson qalbining \nqattiqlashuvi ramzidir. Butaning bu yerda unib chiqishi esa \"sirli taqdir\" — ya’ni insoniyatga berilgan \nilohiy imkoniyatdir. Avlodlar o‘tishi bilan butaning e’tibordan qolishi — jamiyatning ma’naviy \ninqirozi sifatida talqin qilinadi. \n  \"Uzoqdagi Dilnura\"dag i tovush va ranglar jilosi: Hikoya boshidagi telefon qo‘ng‘irog‘ining \n\"asabiy\" sadosi va oxiridagi singan qadahning \"jarangi\" — qahramon hayotidagi xotirjamlikning yakun \ntopganini bildiradi. \nKozimjon — bu shunchaki tadbirkor emas, u o‘zligini moddiyatga sotgan inson modelidir. Uning \nraqqosa Dilnuraga intilishi — o‘z vijdonidagi og‘riqni shahvoniy lazzat bilan bostirishga bo‘lgan \nongsiz urinishdir. Biroq, qishloqdagi \"uzoqdagi\" Dilnuraning dardi bu soxta to‘siqni yirib o‘tadi. \nMuallif bu yerda psixologik yondashuvdan foydalanib, insonning bostirilgan tuyg‘ulari baribir yuzaga \nchiqishini ko‘rsatadi. \nUlug’bek hamdam hikoyalarida xulosa ya’ni yakunni kitobxonning o’ziga qo’yadi. Uni \no’ylashga, asar qahramonini tahlil qilishga majbur qiladi.  Kozimjonning oxirgi xitobi (\"Nega men... \nhis qilmay qo‘ydim?\") — bu o‘quvchiga berilgan savoldir. “Na’matak” hikoyasidagi yigit va qizning \no’y-xayollari mavhum qoldirilishi ham o’quvchini faol mushohada qilishga chorlaydi. \nAdib o‘zining ramzlarga boy tili, psixologik tahlil m ahorati va janr chegaralarini kengaytirishi \nbilan o‘zbek hikoyachiligini jahon adabiyoti talablari darajasiga olib chiqdi. Uning hikoyalari orqali \nbiz nafaqat davrni, balki o‘zimizni, qalbimizning eng tubida yotgan hislarimizni kashf etamiz. \nUlug‘bek Hamdam o‘z hikoyalarida shunchaki voqelikni kuzatuvchi emas, balki jamiyatning \nma’naviy ahvoliga tashxis qo‘yuvchi \"shifokor\" sifatida namoyon bo‘ladi. “Na’matak” hikoyasida adib \nuchinchi avlod misolida milliy ildizlardan uzilish xavfini ko‘rsatadi. Na’mataknin g ismini bilmaslik \n— bu shunchaki o‘simlikni tanimaslik emas, "
+  },
+  {
+   "id": "raw-aa00dd3a0aef75dd98d8",
+   "subtask": "T3.2",
+   "language": "az",
+   "format": "completion",
+   "question": "Parçaya görə, “Yad” romanında oxucuda təhkiyənin artıq ______ tərəfindən həyata keçirildiyi təəssüratı yarana bilər.",
+   "passage": "İkinci dilin bu şəkildə işlətdiyi ən müxtəlif əhvalatları içində həll və ya emal edərək, müxtəlif duyğu refrenləri yaradır, bu hekayədə bizi sevindirən, ruhumuzu bir anda qəfil oxşayan elə mətn dilinin, metadilin işləkliyidir. Alber Kamüdə bu işlədik real tonla nəql edilən hadisələr şəbəkəsində bir çaşqınlıq yaradır, məsələn, \"Yad\" romanında birdən adama elə gələ bilər ki, təhkiyə artıq qətlə yetirilmiş, başı bədənindən ayrılmış şəxs, - Merso tərəfindən həyata keçirilir."
+  },
+  {
+   "id": "q-fac34d8f156c3ab62c2632b1",
+   "subtask": "T3.2",
+   "language": "az",
+   "format": "mcqa",
+   "question": "Mətnə görə, təhkiyədəki iki dil arasında harmonik nisbət yarandıqda hansı nəticə baş verir?",
+   "options": [
+    "Hekayələrdəki əhvalatlar hamı üçün naməlum olur.",
+    "Birinci dil mətn dilini tamamilə əvəz edir.",
+    "Mətn oxucuyla danışa bilmir.",
+    "İkinci dil, yəni mətn dili, oxucunu öz cazibəsində saxlayır."
+   ],
+   "passage": "Hər bir təhkiyədə iki dil var, ikisi də güzgü... Bunların arasında nisbət, harmonik nisbət normal olanda, yəni bu iki nəsnə bir-birini örtdükdə, örtə bildikdə ikinci dil, mətn dili səni öz cazibəsində saxlayır. Dünyada xeyli dilsiz mətnlər var; bizdə də. Mətn oxucuyla danışa bilmir, yaxud danışma anında dili tutulur. Bəzən bu hekayələri tərifləyirlər, halbuki baş tutmayıb onlar..."
+  },
+  {
+   "id": "raw-99d5684616323ad5ecdc",
+   "subtask": "T3.2",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "Пасаждағы сипаттамаға сүйеніп, «Елігай» ертегісінің негізгі бағыты туралы қандай тұжырым жасауға болады?",
+   "options": [
+    "Ол негізінен корей тілін үйретуге арналған оқу құралы болып табылады",
+    "Ол табиғат пен ұлттық болмысты назардан тыс қалдырып, тек көңіл көтеруге арналған",
+    "Ол балаларға табиғатты аялау мен ұлттық құндылықтарды түсіндіруге бағытталған тәрбиелік шығарма",
+    "Ол тек ересектерге арналған тарихи деректер жинағы ретінде жазылған"
+   ],
+   "passage": "«Елігай» ертегісі – осы дәстүрдің заңды жалғасы. Шығармада қазақ халқының көшпелі өмір салты, табиғатпен етене байланыста қалыптасқан дүниетанымы, салт-дәстүрі мен ұлттық болмысы балалардың жас ерекшелігіне сай жеңіл тілмен, қызықты оқиға желісі арқылы баяндалады. Сонымен қатар шығарма қоршаған ортаны аялау, табиғат заңдылықтарын тану, ұлттық құндылықтарды құрметтеу сияқты маңызды ұғымдарды бала санасына сіңіруге бағытталған."
+  },
+  {
+   "id": "raw-beba68c1d507a8c785fa",
+   "subtask": "T3.2",
+   "language": "kk",
+   "format": "mcqa",
+   "question": "Автордың түсіндіруінше, Елігайдың видеосы неге көпшіліктің ықыласына бөленді?",
+   "options": [
+    "Өйткені Елігай туралы ертегіге белгілі адамдардың бәрі оң пікір білдірді.",
+    "Өйткені видео қазақ тіліндегі балаларға арналған жүзге жуық арнаның бірі болды.",
+    "Өйткені видеода Қазақстандағы балалардың күнделікті өмірі көрсетілді.",
+    "Өйткені адамдар Елігай арқылы өз балалығын, көшпелі өмірдің тынысын және ұлттық болмысын көргендей әсер алды."
+   ],
+   "passage": "Елігайдың видеосын әлеуметтік желіге жүктегенімде, оның табиғи болмысы мен ерке қылығы көпшіліктің ықыласына бөленіп, тез танымал болды. Сол сәтте адамдар Елігай арқылы өз балалығын, көшпелі өмірдің тынысын, ұлттық болмысын көргендей әсер алды деп түсіндім."
+  },
+  {
+   "id": "raw-c6b9b2e8f32315b7618e",
+   "subtask": "T3.2",
+   "language": "tr",
+   "format": "completion",
+   "question": "Rüyaları gören kişilerin zayıf ve emir altında olan kimseler olması, Hz. Peygamber’in darda kalanların ve zorda olanların ______ olduğunu ima eder.",
+   "passage": "TÜRK KÜL TÜRÜ ve HACI BEKT AŞ VELÎ ARAŞTIRMA DERGİSİ / 2013 / 65\nKAN KALESİ HİKÂYELERI VE CEVAHİRZADE’NİN MANZUM KAN KALESİ HİKAYESİ\n265\nRüya motifleri\nRüya bir anlatı olarak Hz. Ali’nin hikâyelerinde sıkça karşımıza çıkmakta-\ndır18. Bu hikâyede de üç yerde rüya geçmektedir. Bu rüyaların ortak özelliği Hz. \nPeygamber’in mazlumlara ve mağdurlara görünerek Hz. Ali’nin gelip onları kurta-\nracağı müjdesini vermesidir.\nHikâyede geçen rüyaların ortak özelliği hepsinde Hz. Peygamber’in görül-\nmesidir. İlkinde çoban rüyasında Hz. Peygamber’i görerek müslüman olur. İkin-\ncisinde Ebu’l-Muhsin’in çadırındaki Sariye ve Mariye isimli kızlar rüyalarında Hz. \nPeygamber’den Hz. Ali’nin oraya geleceğini öğrenirler. Son rüyada ise, Kahkaha’nın \nkızı yine Hz. Peygamber’i görerek Müslüman olur ve kırk gün sonra Hz. Ali’nin gelip \nkendisini kurtaracağı haberini alır.\nRüyayı gören kişilerin hepsinin zayıf ve emir altında olan kimseler olması dik-\nkati çeken bir diğer husustur. Bununla Hz. Peygamber’in darda kalanların ve zorda \nolanların yardımcısı ve teselli edicisi olduğu ima edilmektedir.\nOkura/Dinleyiciye Hitap\nHer ne kadar yazılı olsa da Kan Kalesi hikâyesi sözlü kültüre ait bir metindir. \nAnlatırken karşısındakini de dinleyici olarak kabul ederek zaman zaman adeta has-\nbihal etmesi, ¨Dinle¨, ¨İyi anla¨, ¨İşit söylediklerimi¨ vs. demesi okurdan ziyade bir \ndinleyiciye hitap ettiğini göstermektedir.\nBu tür metinlerin bir özelliği de dinleyicilere ve okurlara hitap edilmesidir. \nYazar ve şair, dinleyenleri ve okuyanları unutmayarak söz arasında münasebet düş-\ntükçe adeta okurla hasbıhal etmekte okuru hikâyenin içine çekerek dikkatlice din-\nlemesini sağlamaktadır. Bu metinde okura farklı şekillerde hitap edilmiştir. Bunun \nsebepleri arasında iki durum öne çıkmaktadır. Biri kafiyeye uygunluk, diğeri de geç-\ntiği yere kattığı anlam. Cevâhirzâde de nazmında yeri geldikçe okura hitap ettiği in-\ntibaını uyandırmaktadır. Yazdığı eseri birisinin bir topluluğa okuyacağını bilerek ey \nokur yerine ey dinleyici anlamında ¨sami’¨ kelimesini kullanmaktadır. Ayrıca ulu ve \ndeğerli anlamında ¨aziz¨, ilim yolunda bir çocuk mesabesinde düşündüğü için çocuk \nanlamında ¨püser¨ ve ¨nevbahar¨, çok kıymetli dost anlamında ¨hümam¨ ve ¨can¨, \nanlatılanları iyi anlamasını murad ettiği için anlayış sahibi anlamında ¨sahib-i ikan¨ \nhitaplarını da kullanmaktadır.\nBu hitap biçimleri bu tür metinlerin bir özelliğidir ve daha çok dinleyicileri \nhikâyenin bir parçası yaparak daha dikkatli dinlemelerini sağlamak, arada sırada de-\nğişik hitaplarla da dinleyenlerin dağılması muhtemel dikkatlerini toplamak amacını \ntaşımaktadır. Ayrıca nâzıma vezni uygulama konusunda yardımcı olmaktadır."
+  },
+  {
+   "id": "raw-9da9f8abfbc9cbbec770",
+   "subtask": "T3.2",
+   "language": "tr",
+   "format": "mcqa",
+   "question": "Pasajın Kıbrıs varyantına ilişkin hangi çıkarım desteklenir?",
+   "options": [
+    "Şimşirik taşı yalnızca camilerin içini aydınlatmak için kullanılır.",
+    "Şimşirik taşının işlevi, geceleyin hedefin aydınlatma sayesinde kolayca bulunmasıyla ilişkilendirilir.",
+    "Kıbrıs varyantında padişahın sarayını güzelleştirmek için taşlar aranır.",
+    "Kıbrıs varyantında taşın satışı Dirimmo adlı kahraman tarafından kabul edilir."
+   ],
+   "passage": "Türk Dünyası Dil ve Edebiyat Dergisi 33. Sayı40\n 41Türk Dünyası Dil ve Edebiyat Dergisi 33. Sayı\nTürk Masal ve Halk Hikâyelerinde İki Taş: Binek Taşı, Şamşırak Taşı\n“Bu cami çok iyi oldu. Şemşırak taşları var, o taşlar da olsa çok iyi olur, \ncami de daha güzelleşir.”\n“Bu şemşırak taşları nerede bulunur?”\n“Bunlar Hint’te bulunur.” diyen Hızır kaybolur. Padişah oğullarını yanı-\nna çağırıp meseleyi anlatır.” (Sakaoğlu 1973: 507) demesi üzerine padişahın \nüç oğlu Hindistan’a doğru yola çıkarlar. Yolculuk esnasında üç erkek kardeş \nyine Hazreti Hızır’la karşılaşınca aralarında şöyle bir konuşma geçer:\n“Selamünaleyküm derviş baba”\n“Ve aleykümselam oğlum, nereye gidiyorsun böyle?”\n“Babam çok ziynetli bir cami yaptırdı. Kapıyı kapatırken bir ihtiyar gelip;\n‘Bu iyi cami oldu ama, şemşırak taşları da olsa o zaman daha iyi olur.’ de-\nmiş. Babam da bizi bu yola yolladı. Allah izin verirse bu taşları ya bulacağız, \nya öleceğiz.” (Sakaoğlu 1973: 510)\n Hazreti Hızır’ın tavsiyesine sadece en küçük kardeş uyar ve zor da olsa \ntaşlara ulaşır. Dönüş yolunda ağabeyleri küçük kardeşin elinden hile ile taşları \nalırlar. Taşların gelmesine çok sevinen padişah, onların etrafı aydınlatmama -\nsına çok üzülür. \n“Padişahım, oğulların geliyor”\n“Padişah bunları karşılar, taşları hemen camie koydurur. Fakat taşlar hiç \nışıtmaz. Kızlara sorarlar. Onlar da kendilerini bu delikanlıların aldığını söy-\nlerler. Daha evvelden müşavere ettikleri için küçük kızı da hiç konuşturmazlar. \nPadişah bunlara kırk gün toy düğün edir.” (Sakaoğlu 1973: 513)\nAncak günün birinde padişahın üçüncü oğlu Keloğlan görünümüyle cami-\nye girince, taşlar etrafı aydınlatmaya başlar.\n“Bir gün herkesle birlikte Keloğlan da camie gider. Keloğlan camie girer \ngirmez şemşırak taşları yanmaya başlar.” (Sakaoğlu 1973: 514)\n Bir taraftan sevinç, bir taraftan da üzüntü içerisinde olan padişah \nKeloğlan’ın kendi çocuğu olduğunu anlayınca üzerindeki kara bulutlar dağılır \nve aydınlık günlerin sevinci içerisinde yaşamlarına devam ederler. \n “Şemşırak taşlarını getirenin bu oğlan olduğu anlaşılır. Babası buna kırk \ngün kırk gece düğün edip kızların ikisiyle gerdeğe sokar. Yiyip içip Allah mu-\nratlarını veriyor. Allah bizim de muradımızı versin:” (Sakaoğlu 1973: 516)\nBu masalın Kıbrıs’ta tespit edilen varyantında ne cami, ne hamam, ne de \nsaraydan söz edilir. Bunun yerine “şimşirik” taşıyla aydınlatma sonucunda \ngeceleyin hedefin kolayca bulunabileceğinden söz edilir. Padişah elçiler va -\nsıtasıyla taşı satın almak istemişse de, Dirimmo adlı kahraman taşı satmaz ve "
+  },
+  {
+   "id": "raw-ed22ecf6cb5a66659f3d",
+   "subtask": "T3.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "پاساژنىڭ ئاخىرقى قىسمىدا قايسى ئىنسانىي-ئاسمانىي مۇناسىۋەت ئىلگىرى سۈرۈلىدۇ؟",
+   "options": [
+    "ئادەمنىڭ ھەر بىر ئويى تەڭرىتېغىنىڭ چوققىسى بىلەن ئوخشاش بولىدۇ",
+    "نامسىز ئاسمان جىسىملىرى يەرگە چۈشۈپ، ئادەملەر بىلەن كۆرۈشىدۇ",
+    "ئادەم بىلەن نامسىز ئاسمان جىسىملىرى بىر-بىرىدىن پۈتۈنلەي يىراقلىشىدۇ",
+    "ئادەم بىلەن نامسىز ئاسمان جىسىملىرىنىڭ ئويلىرى ئوخشاش بولۇشى مۇمكىن"
+   ],
+   "passage": "مۇشۇ چاققىچە سەن ئايلانغان ئاشۇ جايلار يەنىلا قورقۇنچلىق ھالدا مەۋجۇد، سايە تاشلىماس سېنىڭ ئالدىڭغا. ئاينىغان كېچىلەر، بىنورمال كۈندۈزلەر. ئېگىز ھارۋىلارنىڭ كۆچىشى قۇملۇقلارغا سىڭىپ كېتىدۇ. سېنى سىيپاپ ئۆتكەن تېزلىك ئاياغ ئىزلىرى تاشقا ئايلانغان تاغ قاپتىلىغا يېتىپ بارىدۇ. ئوچۇق مەيدىلەرگە باقساڭ، ئەرلەرنى مەدھىيلەيسەن؛ كۆزۈڭنى يۇمساڭ، شاماللىق جايلارغا كۆيۈپ قالىسەن. سېنىڭ قەلبىڭدىن ئېتىلىپ چىققان بىر دەقىقە ناخشا بىلەن مۇزىكىنى، تاغ بىلەن قاپتالنى، ئادەم بىلەن ئىلاھنى ئايرىپ تاشلايدۇ. چۆكمىگە ئايلانغان كۆز ياشلىرى سىلىق بارخانلارنى دۆۋىلەيدۇ. زۇلمەت كېچىنىڭ مەزمۇت دارلىرى ئاشۇ يەردىن ئاستا كۆتىرىلىپ، پارلاق قۇياش نۇرى ئاستىدا چۆرگىلەيدۇ. دەل شۇ چاغدا، بىر توپ مامكاپ خوتەننىڭ شەرقىدە يەنىلا ئۆسىدۇ. بىر قېتىملىق سەپەردىن كېيىن سەن بۇرۇنقىدەكلا تەڭرىتېغىنىڭ ئەھمىيەتسىز چوققىسىغا دەسسەپ چىقىسەن. سېنىڭ ئەتراپىڭدا سانسىزلىغان نامسىز ئاسمان جىسىملىرى پەيدا بولىدۇ. بەلكىم ئۇلارنىڭ ھەر بىر ئويى سېنىڭكى بىلەن تامامەن ئوخشاش."
+  },
+  {
+   "id": "raw-9e74c9b1352c5de91bc2",
+   "subtask": "T3.2",
+   "language": "ug",
+   "format": "mcqa",
+   "question": "پاساژدىكى ئانىنىڭ پەرىشانلىقىنى ئەڭ ياخشى چۈشەندۈرىدىغان تاللاش قايسى؟",
+   "options": [
+    "نارىسىدە زەئىپ بەدەنلىك بولۇپ، روھى ئۆز ئەسلىگە قايتىشقا ئىنتىلىۋاتقاندەك كۆرۈنگەن",
+    "نارىسىدە خەلق بىلەن بىللە باخشىنىڭ ئويۇنىغا قاتنىشىۋاتقاندەك كۆرۈنگەن",
+    "نارىسىدە ئانىسىدىن يىراقلاپ، قۇملۇققا سەپەر قىلماقچى بولۇۋاتقاندەك كۆرۈنگەن",
+    "نارىسىدە تەڭرىتېغىنىڭ چوققىسىغا چىقىپ، ئاسمان جىسىملىرىنى كۆرمەكچى بولۇۋاتقاندەك كۆرۈنگەن"
+   ],
+   "passage": "ئەنە! تەك (باراڭ) ئاستىدا بىر ئانا تۇرىدۇ. ئۇنىڭ قولىدا زەئىپ (ئورۇق) بەدەنلىك، ماتۇر (گۈزەل) چېھرلىك، مەسۈمگىنە بىر نارىسىدە كۆرىنىدۇ. گويا ئۇنىڭ روھى، تەك گىياھلىرىدىن قېلىشماس، تېزدىن ئەرش-ئالاغا ئۇچۇشقا، تىلى، تېنىمۇ ئاق كېپەنگە پۈركۈنۈپ، ئۆز ئەسلىگە ئايلىنىشقا ئاشقۇنار (ئىنتىلەر) ئىدى. بۇ ھال بىچارە ئانىنى سوڭ دەرىجە پەرىشان قىلاتتى."
+  },
+  {
+   "id": "raw-0bfafeadebd138b19c57",
+   "subtask": "T3.2",
+   "language": "uz",
+   "format": "completion",
+   "question": "Notanish odamning tanbehidan kelib chiqib, yosh ovchi ob-havodagi belgilarni yetarlicha ______ degan xulosa qilish mumkin.",
+   "passage": "Ovga borayotgan edim, havo aynidi. «Bahor havosi-da, bir sevalab o‘tar», deb ketaverdim. Biroq sal o‘tmay yomg‘ir shunday quyib berdiki, birpasda ust-boshim ho‘l bo‘lib, badanimga yopishib qoldi. Shunda, turgan yerimdan ikki yuz qadamcha narida jar va jarga tushaverishda ovchilar, yo‘lovchilar qo‘nib o‘tadigan kamarcha borligi yodimga tushdi. Jarga yaqinlashishim bilan shuvoq isi aralash tutun dimog‘imga urdi. Kamarga kirdim. O’rtada gulxan yonar, chetroqda oqchil chakmon kiygan, o‘rta bo‘y bir kishi eshagining ayilini bo‘shatardi. — Salomaleykum. Notanish odam menga qaradi-da, boshimdan-oyog‘imgacha ko‘z yugurtirib chiqdi. U qirg‘iz bashara, lekin qoshlari quyuq, qirq yoshlardan oshgan, baquvvat kishi edi. — Aaalekum. O’t boshiga cho‘nqaydim. Etigimni sug‘urib, tagini olovga qaratib qo‘ydim. Pidjagimni yechib, tizzamga yoydim. Notanish odam gulxan yoniga qaytdi, bir dasta shuvoqni tagiga qo‘yib o‘tirdi. — Xo‘-o‘sh, yo‘l bo‘lsin, yigit? — dedi u. Uning ohangida allanechuk kinoya borga o‘xshab ketdi. — Ovga, qishlokdan, — qisqa javob berdim. — Hali ovchiman dang? — daf’atan pixillab kuldi u va gulxanga o‘tin qalay boshladi. «Ovchiman! Buning nimasi kulgili?!» deb jerkib bergim keldi-yu, «ha!» deb qo‘ya qoldim. — Nega yomg‘irda qoldingiz? — so‘radi u jilmayishini qo‘ymay. — Qoldim-da. — Yomg‘ir yog‘ishini bilmadingizmi? — Qaydan bilay. — Bulutni ko‘rib edingizmi? — Ha. — Gallamang, ko‘rganingiz yo‘q. — Obbo, mendan... nima istaysiz o‘zi, amaki? Suhbatdoshim menga xotirjam ko‘z tashlab oldi. — Kerakli narsani ko‘ra bilishingizni istayman xolos. Ko‘rgan bo‘lsangiz: bulut tog‘dan emas, cho‘ldan ko‘tarilayotgan edi. Ko‘rinib turiptiki, bu bulut to‘kkan yomg‘ir ancha-muncha mahalda tinmaydi. Agar bulut tog‘dan pastlagan bo‘lsa, uning yo‘rig‘i boshqa edi. Shuni ko‘ra bilganingizda, ilgariroq o‘zingizni panaga tortardingiz, suvga cho‘milib, bunday qunishib o‘tirmas edingiz. Men tishimni tishimga bosib, jim qoldim. Yomg‘ir quyyapti. Kamarning «pesh buruni»dan tosh «ostonasi»ga sharillab loyqa, qizg‘ish suv to‘kilyapti. Nam shuvoq hidi anqiydi. Notanish odam o‘rnidan turdi. — Xafa bo‘lmang, yigit. Chaqmonning yoqasini ko‘tarib, boshini qopladi, kamardan chiqdi. Sal o‘tmay yarmisi ho‘l bir quchoq o‘tinni ko‘tarib kirdi. Uni kamarning to‘rrog‘iga eltib tashladi-da, menga qaramay, «isina bering», deya yana chiqib ketdi. «Isina bering? Olovini minnat qilganimi!» Pidjakni kiyib, o‘rnimdan turdim. Kamardan chiqarkanman, notanish odamni ko‘rdim. U pastda, soyning yoqasida yugura-ela, daryo toshqini toshlarning tagiga tiqib tashlagan shox-shabbalarni terardi. «Ha, pishiq odam. Bu o‘tinlarni uyga olib ketadi. Eshagiyam tayyor». Notanish odam o‘tin uchun kamar bilan soy orasida yana uch-to‘rt marta qatnagach, kiyimlarini siqib, joyiga kelib o‘tirdi. Menga ko‘z qirini tashlab, o‘chayotgan cho‘g‘larni dag‘al barmog‘i bilan titkiladi. — Tomosha qiling, yomg‘irning yog‘ishida ko‘ngilga yoqadigan bir dilgirlik bo‘ladi, — dedi u. — Ko‘p yaxshi narsalar yodga tushadi. Ayniq"
+  },
+  {
+   "id": "raw-53b42263727d3f7c6974",
+   "subtask": "T3.2",
+   "language": "uz",
+   "format": "mcqa",
+   "question": "Parchadagi tahlilga ko‘ra, mehr-muhabbat ramzi bo‘lgan butaning uchinchi avlodda “tikanli o‘simlik”ka aylanishidan qanday xulosa chiqarish mumkin?",
+   "options": [
+    "Bu insoniyatning tabiatdan va o‘zligidan begonalashuvi haqida ogohlantiradi",
+    "Bu qahramonning tashqi muvaffaqiyatga erishganini bildiradi",
+    "Bu hikoyadagi voqealar vaqt o‘lchamiga ega emasligini anglatadi",
+    "Bu jamiyatning moddiy farovonligi oshganini ko‘rsatadi"
+   ],
+   "passage": " \n \n53 \nAbdurauf Fitratning 140 yilligiga bag‘ishlangan FILOLOGIYANING DOLZARB MASALALARI mavzusidagi respublika ilmiy-nazariy anjumani materiallari  \n \n \nXULOSA \nUlug‘bek Hamdamning \"Na’matak\" va \"Uzoqdagi Dilnura\" hikoyalari asosida olib borilgan \nushbu tadqiqot zamonaviy o‘zbek nasrida davr va qahramon masalasi nafaqat ijtimoiy, balki chuqur \nekzistensial muammo sifatida talqin etilayotganini ko‘rsatdi. Yozuvchi hikoyalarida davr shunchaki \nvoqealar kechadigan vaqt o‘lchami emas, balki qahramonning ma’naviy qiyofasini belgilovchi asosiy \nomildir. \"Na’matak\" hikoyasida uch avlod almashinuvi orqali jamiyatning hissiy \"sovushi\" va \nma’naviy xotira susayishi jarayoni mahorat bilan chizilgan. Birinchi avlodda mehr -muhabbat ramzi \nbo‘lgan butaning uchinchi avlodga kelib \"tikanli o‘simlik\"ka aylanishi — insoniyatning tabiatdan va \no‘zligidan begonalashuvini anglatuvchi jiddiy ogohlantirishdir. \n\"Uzoqdagi Dilnura\" hikoyasidagi Kozimjon obrazi bugungi kunning ma’naviy inqirozdagi insoni \nuchun prototipdir.  Uning hayoti moddiy farovonlik va sun’iy yutuqlar ustiga qurilgan, ammo bu \ndabdaba ortida ma’naviy bo‘shliq yashiringan. Raqqosa Dilnura va qishloqdagi dardli Dilnura \nobrazlarining qarama-qarshiligi qahramonning ikkiga bo‘lingan ruhiyatini fosh etadi. Koz imjonning \nasar oxiridagi ruhiy holati — bu kutilmagan pushaymonlik emas, balki uzoq vaqt bosib kelingan vijdon \novozining portlashidir. \n \"Na’matak\" va \"Uzoqdagi Dilnura\" hikoyalari orqali adib jamiyatni hushyorlikka chorlaydi. \nInson o‘z ichidagi \"Na’matak\" ni quritmasligi va o‘zidan uzoqlashgan \"Dilnura\"larini qaytarishi \nkerakligi asarlarning bosh leytmotivini tashkil etadi. Ushbu maqola adib mahoratini anglash orqali \nzamonaviy nasrning rivojlanish tendensiyalarini tushunishga xizmat qiladi. \nUlug‘bek Hamdam o‘zbek hikoyachiligiga katta yangilik olib kirdi. U hayotni shunchaki boricha \ntasvirlab bermay, uni falsafiy mushohada va zamonaviy ruh bilan boyitdi. Uning hikoyalarida \nshunchaki qiziqarli voqealar emas, balki insonning o‘zligini anglashi va ichki kechinm alari birinchi \no'ringa chiqadi. Shu sababli, uning asarlarini o‘qigan kitobxon shunchaki dam olmaydi, balki o‘z hayoti \nva dunyoqarashi haqida chuqur o‘ylay boshlaydi. \n \n \nFOYDALANILGAN ADABIYOTLAR RO‘YХATI: \n \n1. Hamdam U. Na’matak (Hikoyalar to‘plami). – Toshkent: \"Sharq\" NMAK, 2012. – 128 b. \n2.Hamdam U. Uzoqdagi Dilnura (Hikoya). – Toshkent: \"Yangi asr avlodi\", 2015. \n3. Hamdam U. Yaxshiya, sen borsan. (roman va hikoyalar to’plami). \n – Toshkent: \"Akademnashr\", 2023  \n4. O‘zbek tili izohli lug ‘ati. 5 jildlik. – Toshkent: \"O‘zbekiston milliy ensiklopediyasi\" Davlat \nilmiy nashriyoti, 2006-2008. \n5. Ziyo.uz elektron kutubxonasi – Ulug‘bek Hamdam hikoyalari va ular haqidagi taqrizlar bazasi. \n \n \n \n \n \n \n \n \n \n"
+  }
+ ]
+}

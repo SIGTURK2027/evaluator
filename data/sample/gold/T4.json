@@ -1,0 +1,61 @@
+{
+ "task": "T4",
+ "answers": {
+  "T4-01-tr": {
+   "answers": [
+    "Köroğlu"
+   ]
+  },
+  "T4-01-az": {
+   "answers": [
+    "Koroğlu"
+   ]
+  },
+  "T4-02-tr": {
+   "answers": [
+    "bulduk"
+   ]
+  },
+  "T4-02-az": {
+   "answers": [
+    "gördük"
+   ]
+  },
+  "T4-03-tr": {
+   "answers": [
+    "Kırgız"
+   ]
+  },
+  "T4-03-az": {
+   "answers": [
+    "qırğız"
+   ]
+  },
+  "T4-04-tr": {
+   "answers": [
+    "olun"
+   ]
+  },
+  "T4-04-az": {
+   "answers": [
+    "olun"
+   ]
+  },
+  "T4-05-tr": {
+   "answer": "B",
+   "answer_text": "Cezve"
+  },
+  "T4-05-az": {
+   "answer": "B",
+   "answer_text": "Cezve"
+  },
+  "T4-06-tr": {
+   "answer": "A",
+   "answer_text": "Çok sevinmek / çox sevinmək"
+  },
+  "T4-06-az": {
+   "answer": "A",
+   "answer_text": "Çok sevinmek / çox sevinmək"
+  }
+ }
+}

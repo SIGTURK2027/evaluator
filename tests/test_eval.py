@@ -1,0 +1,249 @@
+"""Regression tests for completion and MCQA scoring, prompts and the V1 metadata.jsonl reader.
+
+Run: uvx --with huggingface_hub pytest tests
+"""
+import json
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import evaluate as ev  # noqa: E402
+
+
+def completion(task, lang="tr"):
+    return {"id": "x", "task": task, "language": lang, "format": "completion", "question": "q ____."}
+
+
+# --------------------------------------------------------------------------- text tasks: exact match
+
+@pytest.mark.parametrize("task", ["T1", "V1"])
+@pytest.mark.parametrize("response", ["Daş", "daş", " Daş. ", "Cevap: Daş", "**Cevap:** Daş", "Answer: Daş", "Cavab: daş",
+                                      "Cevap Daş", "Answer Daş", "Cavab daş", "<think>bilmiyorum</think>Daş"])
+def test_completion_accepts_answer_and_label(task, response):
+    assert ev.score_item(completion(task, "az"), {"answers": ["Daş"]}, response)[1] == 1
+
+
+@pytest.mark.parametrize("task", ["T1", "V1"])
+@pytest.mark.parametrize("response", ["Daş bazarı", "Bence Daş", "Cevap Daş olmalı", "Daşlar", "Cevaplar Daş", ""])
+def test_completion_rejects_anything_but_an_accepted_answer(task, response):
+    assert ev.score_item(completion(task, "az"), {"answers": ["Daş"]}, response)[1] == 0
+
+
+def test_completion_gold_starting_with_a_label_word():
+    assert ev.score_item(completion("T2"), {"answers": ["cevap vermek"]}, "Cevap vermek")[1] == 1
+    assert ev.score_item(completion("T2"), {"answers": ["cevap vermek"]}, "Cevap: cevap vermek")[1] == 1
+
+
+def test_text_completion_does_not_fold_dotless_i():
+    gold = {"answers": ["İstanbul"]}
+    assert ev.score_item(completion("T2"), gold, "İstanbul")[1] == 1
+    assert ev.score_item(completion("T2"), gold, "Istanbul")[1] == 0  # needs its own accepted spelling
+    assert ev.score_item(completion("T2"), {"answers": ["İstanbul", "Istanbul"]}, "Istanbul")[1] == 1
+
+
+def test_text_completion_normalizes_case_apostrophes_and_punctuation():
+    assert ev.score_item(completion("T3", "uz"), {"answers": ["Bog‘bon O‘g‘li"]}, "bog'bon o'g'li")[1] == 1
+    assert ev.score_item(completion("T4", "kk"), {"answers": ["Тасқала"]}, "«тасқала»")[1] == 1
+
+
+def test_extracted_answer_has_label_removed():
+    assert ev.score_item(completion("T1"), {"answers": ["Daş"]}, "Cevap: Daş")[0] == "daş"
+    assert ev.score_item(completion("V1"), {"answers": ["Daş"]}, "Cevap Daş")[0] == "daş"
+
+
+def test_text_completion_removes_words_copied_from_around_the_blank():
+    item = {**completion("T4", "az"), "question": "Onlar «Bu işə çox ____» deyirlər."}
+    assert ev.score_item(item, {"answers": ["sevindi"]}, "çox sevindi")[1] == 1
+    assert ev.score_item(item, {"answers": ["sevindi"]}, "Bu işə çox sevindi")[1] == 1
+    assert ev.score_item(item, {"answers": ["sevindi"]}, "çox sevindi")[0] == "sevindi"
+    full = {**completion("T1", "az"), "question": "Bu şəhərin ən qədim ____ bazarıdır."}
+    assert ev.score_item(full, {"answers": ["Daş"]}, "Bu şəhərin ən qədim Daş bazarıdır.")[1] == 1
+
+
+def test_text_completion_echo_removal_needs_whole_words_and_an_exact_remainder():
+    item = {**completion("T1", "az"), "question": "Bu şəhərin ən qədim ____ bazarıdır."}
+    assert ev.score_item(item, {"answers": ["Daş"]}, "Daş bazarı")[1] == 0        # different word form, not a copy
+    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim Od")[1] == 0          # copy removed, remainder wrong
+    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim")[1] == 0             # nothing left after the copy
+
+
+def test_v1_completion_is_exact_match_like_text_tasks():
+    item = completion("V1")
+    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Bu yapı Taşkent şehrindedir")[1] == 0
+    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Cevap: Taşkent şehri")[1] == 0
+    assert ev.score_item(item, {"answers": ["İstanbul"]}, "Istanbul")[1] == 0
+    assert ev.score_item(item, {"answers": ["İstanbul", "Istanbul"]}, "Istanbul")[1] == 1
+
+
+@pytest.mark.parametrize("task", ["T1", "V1"])
+def test_mcqa_same_for_text_and_v1(task):
+    item = {"id": "x", "task": task, "language": "tr", "format": "mcqa", "question": "q",
+            "options": ["Güveç", "Cezve", "Semaver", "Sahan"]}
+    assert ev.score_item(item, {"answer": "B"}, "B")[1] == 1
+    assert ev.score_item(item, {"answer": "B"}, "Cevap: B")[1] == 1
+    assert ev.score_item(item, {"answer": "B"}, "A")[1] == 0
+
+
+# --------------------------------------------------------------------------- prompts
+
+def mcqa(task, lang="tr", **kw):
+    return {"id": "x", "task": task, "language": lang, "format": "mcqa", "question": "q?",
+            "options": ["a", "b", "c", "d"], **kw}
+
+
+def test_every_text_prompt_language_has_every_part():
+    keys = set(ev.PROMPTS["text"]["en"])
+    assert {"fill", "fill_rule", "choose", "choose_rule", "read", "passage", "T2", "T3", "T4"} <= keys
+    for lang, p in ev.PROMPTS["text"].items():
+        assert set(p) == keys, lang
+        assert "(____)" in p["fill"], lang
+
+
+def test_text_prompt_uses_item_language_by_default():
+    p = ev.PROMPTS["text"]
+    assert ev.build_prompt(completion("T1", "kk")).startswith(p["kk"]["fill"])
+    assert ev.build_prompt(completion("T1", "kk"), "en").startswith(p["en"]["fill"])
+    assert ev.build_prompt(mcqa("T1", "ug")).startswith(p["ug"]["choose"])
+
+
+def test_text_prompt_adds_task_hint_in_order_and_item_last():
+    p = ev.PROMPTS["text"]["en"]
+    assert ev.build_prompt(completion("T1"), "en") == f"{p['fill']} {p['fill_rule']}\n\nq ____."
+    assert ev.build_prompt(completion("T2"), "en").startswith(f"{p['fill']} {p['T2']} {p['fill_rule']}")
+    assert ev.build_prompt(completion("T4"), "en").startswith(f"{p['fill']} {p['T4']} {p['fill_rule']}")
+    t3 = ev.build_prompt({**completion("T3"), "passage": "metin"}, "en")
+    assert t3 == f"{p['read']} {p['fill']} {p['T3']} {p['fill_rule']}\n\n{p['passage']}\nmetin\n\nq ____."
+    assert ev.build_prompt(mcqa("T3", passage="metin"), "en").startswith(f"{p['read']} {p['choose']} {p['choose_rule']}")
+    assert ev.build_prompt(mcqa("T2"), "en").endswith("q?\nA) a\nB) b\nC) c\nD) d")
+
+
+def test_vision_prompt_unchanged_and_english_by_default():
+    item = {"id": "v", "task": "V1", "language": "tr", "format": "mcqa", "question": "q?", "options": ["a", "b", "c", "d"]}
+    assert ev.build_prompt(item) == ("Question: q?\nA) a\nB) b\nC) c\nD) d\n\n"
+                                     "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.")
+    assert ev.build_prompt(item, "tr").startswith("Soru: q?")
+    with pytest.raises(ValueError):
+        ev.build_prompt(item, "kk")
+
+
+# --------------------------------------------------------------------------- leaderboard score
+
+def test_culture_score_is_mean_of_t1_t2_and_t3_t4_are_separate(tmp_path):
+    data, pred = tmp_path / "data", tmp_path / "pred"
+    for sub in ("questions", "gold"):
+        (data / sub).mkdir(parents=True)
+    pred.mkdir()
+    answers = {"T1": "Daş", "T2": "Ağac", "T3": "Qum", "T4": "Dəmir"}
+    responses = {"T1": "Daş", "T2": "yanlış", "T3": "Qum", "T4": "Dəmir"}
+    for task, gold in answers.items():
+        langs = ("az", "kk") if task == "T4" else ("az",)  # T4 is scored by consistency: one question in two languages
+        items = [{"id": f"{task}-{l}", "subtask": f"{task}.1", "language": l, "format": "completion", "question": "q ____.",
+                  **({"group": "G1"} if task == "T4" else {})} for l in langs]
+        (data / "questions" / f"{task}.json").write_text(json.dumps({"task": task, "items": items}), encoding="utf-8")
+        (data / "gold" / f"{task}.json").write_text(
+            json.dumps({"task": task, "answers": {it["id"]: {"answers": [gold]} for it in items}}), encoding="utf-8")
+        (pred / f"{task}.json").write_text(json.dumps({"predictions": {it["id"]: responses[task] for it in items}}),
+                                           encoding="utf-8")
+    s = ev.score(str(data), str(pred), verbose=False)
+    assert s["culture_score"] == 0.5 and s["culture_tasks"] == ["T1", "T2"]
+    assert s["reported_separately"] == {"T3": 1.0, "T4": 1.0}
+    assert "llm_puani" not in s
+
+
+# --------------------------------------------------------------------------- V1 metadata.jsonl
+
+def v1_row(rid, fmt, options, gold, lang="tr"):
+    qid, _ = rid.split(":")
+    return {"file_name": f"images/{qid[:-2]}.jpg", "rendering_id": rid, "question_id": qid, "photo_id": qid[:-2],
+            "language": lang, "format": fmt, "question": "q", "options": options, "gold_answer": gold}
+
+
+def v1_data(tmp_path, rows):
+    """A local V1 folder (metadata.jsonl + images/), as in the vlm/ folder of the Hugging Face dataset."""
+    with open(tmp_path / "metadata.jsonl", "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    return str(tmp_path)
+
+
+def test_v1_metadata_loader(tmp_path, monkeypatch):
+    data = v1_data(tmp_path, [
+        v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c", "d"], ["c"]),
+        v1_row("V1-AZ-901-B:kk", "fill_blank", [], ["Testkent", "Test-kent"], "kk"),
+        v1_row("V1-AZ-907-B:tr", "multiple_choice", ["a", "b", "c", "d"], ["a"]),
+    ])
+    monkeypatch.setattr(ev, "V1_SOURCE", data)
+    assert ev.available_tasks(str(tmp_path / "no-text-data")) == ["V1"]
+    items = {it["id"]: it for it in ev.load_questions(data, "V1")}
+    gold = ev.load_gold(data, "V1")
+    mc, blank = items["V1-AZ-901-M:tr"], items["V1-AZ-901-B:kk"]
+    assert (mc["subtask"], mc["format"], mc["group"], mc["source_culture"]) == ("MCQ", "mcqa", "V1-AZ-901-M", "az")
+    assert mc["image_path"] == os.path.join(data, "images", "V1-AZ-901.jpg")
+    assert gold["V1-AZ-901-M:tr"] == {"answer": "C", "answer_text": "c"}
+    assert (blank["subtask"], blank["format"], blank["language"]) == ("BLANK", "completion", "kk")
+    assert gold["V1-AZ-901-B:kk"] == {"answers": ["Testkent", "Test-kent"]}
+    assert items["V1-AZ-907-B:tr"]["subtask"] == "MCQ"  # subtask follows the format, not the id suffix
+    assert "gold_answer" not in mc
+
+
+@pytest.mark.parametrize("row", [
+    v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c", "d"], ["e"]),
+    v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c"], ["a"]),
+    v1_row("V1-AZ-901-B:tr", "fill_blank", [], []),
+])
+def test_v1_metadata_rejects_malformed_rows(tmp_path, row):
+    with pytest.raises(ValueError):
+        ev.load_v1(v1_data(tmp_path, [row]))
+
+
+def public_v1(tmp_path, rows, gold_file=False):
+    """metadata.jsonl without gold_answer (public layout); gold_file=True adds gold.jsonl (private layout)."""
+    with open(tmp_path / "metadata.jsonl", "w", encoding="utf-8") as f:
+        f.writelines(json.dumps({k: v for k, v in r.items() if k != "gold_answer"}, ensure_ascii=False) + "\n" for r in rows)
+    if gold_file:
+        with open(tmp_path / "gold.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(json.dumps({"rendering_id": r["rendering_id"], "gold_answer": r["gold_answer"]}, ensure_ascii=False) + "\n"
+                         for r in rows)
+    return str(tmp_path)
+
+
+V1_ROWS = [v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c", "d"], ["c"]),
+           v1_row("V1-AZ-901-B:kk", "fill_blank", [], ["Testkent", "Test-kent"], "kk")]
+
+
+def test_v1_gold_from_separate_gold_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "V1_SOURCE", public_v1(tmp_path, V1_ROWS, gold_file=True))
+    assert ev.has_gold("unused", "V1")
+    assert ev.load_gold("unused", "V1") == {"V1-AZ-901-M:tr": {"answer": "C", "answer_text": "c"},
+                                            "V1-AZ-901-B:kk": {"answers": ["Testkent", "Test-kent"]}}
+
+
+def test_v1_public_data_loads_questions_without_gold(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "V1_SOURCE", public_v1(tmp_path, V1_ROWS))
+    items = {it["id"]: it for it in ev.load_questions("unused", "V1")}
+    assert items["V1-AZ-901-M:tr"]["options"] == ["a", "b", "c", "d"]
+    assert not ev.has_gold("unused", "V1")
+    with pytest.raises(FileNotFoundError):
+        ev.load_gold("unused", "V1")
+
+
+def test_v1_gold_file_with_unknown_id_is_rejected(tmp_path):
+    data = public_v1(tmp_path, V1_ROWS, gold_file=True)
+    with open(tmp_path / "gold.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"rendering_id": "V1-XX-999-B:tr", "gold_answer": ["x"]}) + "\n")
+    with pytest.raises(ValueError, match="not in metadata.jsonl"):
+        ev.load_v1(data)
+
+
+def test_v1_mcq_options_are_checked_without_gold(tmp_path):
+    with pytest.raises(ValueError, match="4 distinct options"):
+        ev.load_v1(public_v1(tmp_path, [v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c"], ["a"])]))
+
+
+def test_text_data_without_gold_files(tmp_path):
+    (tmp_path / "questions").mkdir()
+    (tmp_path / "questions" / "T1.json").write_text(json.dumps({"task": "T1", "items": []}), encoding="utf-8")
+    assert not ev.has_gold(str(tmp_path), "T1")
+    with pytest.raises(FileNotFoundError):
+        ev.load_gold(str(tmp_path), "T1")

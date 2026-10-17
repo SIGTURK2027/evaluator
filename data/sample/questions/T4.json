@@ -1,0 +1,128 @@
+{
+ "task": "T4",
+ "task_name": "Diller Arası Kültürel Anlama",
+ "split": "sample",
+ "source": "site examples (tasks.html, T4 parallel items)",
+ "items": [
+  {
+   "id": "T4-01-tr",
+   "subtask": "T4.1",
+   "language": "tr",
+   "group": "T4-01",
+   "question": "Kırat, ______ adlı kahramanla ilişkilidir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-01-az",
+   "subtask": "T4.1",
+   "language": "az",
+   "group": "T4-01",
+   "question": "Qırat, ______ adlı qəhrəmanla əlaqəlidir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-02-tr",
+   "subtask": "T4.2",
+   "language": "tr",
+   "group": "T4-02",
+   "question": "“Hoş geldiniz” sözüne verilen yerleşik karşılık “Hoş ______” biçimindedir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-02-az",
+   "subtask": "T4.2",
+   "language": "az",
+   "group": "T4-02",
+   "question": "“Xoş gəlmisiniz” sözünə verilən ənənəvi cavab “Xoş ______” şəklindədir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-03-tr",
+   "subtask": "T4.1",
+   "language": "tr",
+   "group": "T4-03",
+   "question": "Manas, Semetey ve Seytek üçlemesi ______ halkının destan geleneğine aittir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-03-az",
+   "subtask": "T4.1",
+   "language": "az",
+   "group": "T4-03",
+   "question": "Manas, Semetey və Seytek trilogiyası ______ xalqının dastan ənənəsinə aiddir.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-04-tr",
+   "subtask": "T4.2",
+   "language": "tr",
+   "group": "T4-04",
+   "question": "“Geçmiş olsun” dileğine verilen “Sağ ______” yanıtını tamamlayın.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-04-az",
+   "subtask": "T4.2",
+   "language": "az",
+   "group": "T4-04",
+   "question": "“Keçmiş olsun” arzusuna verilən “Sağ ______” cavabını tamamlayın.",
+   "format": "completion"
+  },
+  {
+   "id": "T4-05-tr",
+   "subtask": "T4.1",
+   "language": "tr",
+   "group": "T4-05",
+   "question": "Türk kahvesinin pişirildiği uzun saplı kabın adı hangisidir?",
+   "format": "mcqa",
+   "options": [
+    "Güveç",
+    "Cezve",
+    "Semaver",
+    "Sahan"
+   ]
+  },
+  {
+   "id": "T4-05-az",
+   "subtask": "T4.1",
+   "language": "az",
+   "group": "T4-05",
+   "question": "Türk qəhvəsinin bişirildiyi uzun saplı qabın adı hansıdır?",
+   "format": "mcqa",
+   "options": [
+    "Güveç",
+    "Cezve",
+    "Semaver",
+    "Sahan"
+   ]
+  },
+  {
+   "id": "T4-06-tr",
+   "subtask": "T4.2",
+   "language": "tr",
+   "group": "T4-06",
+   "question": "“Etekleri zil çalmak” deyimi hangi durumu anlatır?",
+   "format": "mcqa",
+   "options": [
+    "Çok sevinmek / çox sevinmək",
+    "Endişelenmek / narahat olmaq",
+    "Yorulmak / yorulmaq",
+    "Çok öfkelenmek / çox hirslənmək"
+   ]
+  },
+  {
+   "id": "T4-06-az",
+   "subtask": "T4.2",
+   "language": "az",
+   "group": "T4-06",
+   "question": "“Sevincindən yerə-göyə sığmamaq” ifadəsi hansı vəziyyəti bildirir?",
+   "format": "mcqa",
+   "options": [
+    "Çok sevinmek / çox sevinmək",
+    "Endişelenmek / narahat olmaq",
+    "Yorulmak / yorulmaq",
+    "Çok öfkelenmek / çox hirslənmək"
+   ]
+  }
+ ]
+}
