@@ -120,8 +120,11 @@ missing word or expression, in the form that fits the sentence. Do not explain.
 <question with ____>
 ```
 
-V1 uses a generic English instruction (`Question:` + options, or the fill-in instruction). The non-English
-instructions are model-written; a native-speaker check is ongoing.
+V1 uses the `vision` block of [`prompts.json`](prompts.json), by default also in the language of the question.
+Multiple choice: the question label (`Question:`, `Soru:` …), the question and the options, then `mc`. Fill in the
+blank: the V1 items are statements ending in a colon (`Görseldeki yapının bulunduğu şehir:`), so the instruction
+`complete` comes first and the statement last. The non-English instructions are model-written; a native-speaker
+check is ongoing.
 
 Generation is greedy (`do_sample=False`), at most `--max-new-tokens` tokens (default 32; raise it for reasoning
 models). Images are resized so that the longest side is at most 1024 px. `run` saves after each batch and resumes

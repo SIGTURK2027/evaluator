@@ -1,5 +1,5 @@
 {
-  "_doc": "Prompt texts. 'text' (T1–T4): one block per instruction language; by default each item uses the block of its own language. completion = [read if T3] + fill + [task hint T2/T3/T4] + fill_rule; mcqa = [read if T3] + choose + choose_rule; passage = label before T3 passages. 'vision' (V1): unchanged generic prompts. Non-English text blocks are model-written and need a native-speaker check.",
+  "_doc": "Prompt texts. 'text' (T1–T4): one block per instruction language; by default each item uses the block of its own language. completion = [read if T3] + fill + [task hint T2/T3/T4] + fill_rule; mcqa = [read if T3] + choose + choose_rule; passage = label before T3 passages. 'vision' (V1): mcqa = question label + question + options, then mc; completion (the item is a statement ending in ':' to complete) = complete, then the item; one block per instruction language, by default the item's own language. Non-English blocks are model-written and need a native-speaker check.",
   "text": {
     "en": {
       "passage": "Passage:",
@@ -72,16 +72,38 @@
     "en": {
       "passage": "Passage:",
       "question": "Question:",
-      "blank": "Fill in the blank (______).",
       "mc": "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.",
-      "open": "Answer with a single word only. If the answer is a multi-word name or fixed expression, write only that expression. Do not explain."
+      "complete": "Complete the statement below based on the image. Write only the missing information, as a word or a short phrase. Do not repeat the given statement and do not add an explanation."
     },
     "tr": {
       "passage": "Metin:",
       "question": "Soru:",
-      "blank": "Boşluğu (______) doldurun.",
       "mc": "Yalnızca doğru seçeneğin harfiyle (A, B, C veya D) cevap ver. Açıklama yapma.",
-      "open": "Yalnızca tek bir kelimeyle cevap ver. Cevap birden fazla kelimeden oluşan bir ad veya kalıplaşmış bir ifadeyse yalnızca o ifadeyi yaz. Açıklama yapma."
+      "complete": "Görsele göre aşağıdaki ifadeyi tamamlayın. Yalnızca eksik bilgiyi bir sözcük veya kısa bir ifadeyle yazın. Verilen ifadeyi tekrar etmeyin ve açıklama eklemeyin."
+    },
+    "az": {
+      "passage": "Mətn:",
+      "question": "Sual:",
+      "mc": "Yalnız düzgün variantın hərfi (A, B, C və ya D) ilə cavab verin. İzah verməyin.",
+      "complete": "Şəklə əsasən aşağıdakı ifadəni tamamlayın. Yalnız çatışmayan məlumatı bir söz və ya qısa ifadə ilə yazın. Verilən ifadəni təkrar etməyin və izah əlavə etməyin."
+    },
+    "kk": {
+      "passage": "Мәтін:",
+      "question": "Сұрақ:",
+      "mc": "Тек дұрыс нұсқаның әрпімен (A, B, C немесе D) жауап беріңіз. Түсіндірме бермеңіз.",
+      "complete": "Суретке қарап төмендегі сөйлемді толықтырыңыз. Тек жетіспейтін ақпаратты бір сөзбен немесе қысқа тіркеспен жазыңыз. Берілген сөйлемді қайталамаңыз және түсіндірме қоспаңыз."
+    },
+    "uz": {
+      "passage": "Matn:",
+      "question": "Savol:",
+      "mc": "Faqat to‘g‘ri variantning harfi (A, B, C yoki D) bilan javob bering. Izoh bermang.",
+      "complete": "Rasmga qarab quyidagi gapni to‘ldiring. Faqat yetishmayotgan ma’lumotni bitta so‘z yoki qisqa ibora bilan yozing. Berilgan gapni takrorlamang va izoh qo‘shmang."
+    },
+    "ug": {
+      "passage": "تېكىست:",
+      "question": "سوئال:",
+      "mc": "پەقەت توغرا جاۋابنىڭ ھەرپى (A، B، C ياكى D) بىلەن جاۋاب بېرىڭ. چۈشەندۈرۈش بەرمەڭ.",
+      "complete": "رەسىمگە ئاساسەن تۆۋەندىكى جۈملىنى تولۇقلاڭ. پەقەت كەم بولغان ئۇچۇرنى بىر سۆز ياكى قىسقا ئىبارە بىلەن يېزىڭ. بېرىلگەن جۈملىنى تەكرارلىماڭ ۋە چۈشەندۈرۈش قوشماڭ."
     }
   }
 }

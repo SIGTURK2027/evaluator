@@ -119,13 +119,22 @@ def test_text_prompt_adds_task_hint_in_order_and_item_last():
     assert ev.build_prompt(mcqa("T2"), "en").endswith("q?\nA) a\nB) b\nC) c\nD) d")
 
 
-def test_vision_prompt_unchanged_and_english_by_default():
-    item = {"id": "v", "task": "V1", "language": "tr", "format": "mcqa", "question": "q?", "options": ["a", "b", "c", "d"]}
-    assert ev.build_prompt(item) == ("Question: q?\nA) a\nB) b\nC) c\nD) d\n\n"
-                                     "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.")
-    assert ev.build_prompt(item, "tr").startswith("Soru: q?")
+def test_every_vision_prompt_language_has_every_part():
+    assert set(ev.PROMPTS["vision"]) == set(ev.PROMPTS["text"])
+    for lang, p in ev.PROMPTS["vision"].items():
+        assert set(p) == {"passage", "question", "mc", "complete"}, lang
+
+
+def test_vision_prompt_uses_item_language_by_default():
+    item = {"id": "v", "task": "V1", "language": "kk", "format": "mcqa", "question": "q?", "options": ["a", "b", "c", "d"]}
+    p = ev.PROMPTS["vision"]
+    assert ev.build_prompt(item) == f"{p['kk']['question']} q?\nA) a\nB) b\nC) c\nD) d\n\n{p['kk']['mc']}"
+    assert ev.build_prompt(item, "en") == ("Question: q?\nA) a\nB) b\nC) c\nD) d\n\n"
+                                           "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.")
+    blank = {**item, "language": "ug", "format": "completion", "question": "Görseldeki yapının bulunduğu şehir: "}
+    assert ev.build_prompt(blank) == f"{p['ug']['complete']}\n\nGörseldeki yapının bulunduğu şehir:"  # item last
     with pytest.raises(ValueError):
-        ev.build_prompt(item, "kk")
+        ev.build_prompt({**item, "language": "xx"})
 
 
 # --------------------------------------------------------------------------- leaderboard score

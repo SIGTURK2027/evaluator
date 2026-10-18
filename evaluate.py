@@ -74,7 +74,7 @@ LABELS = {
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts.json"), encoding="utf-8") as _f:
     PROMPTS = json.load(_f)
-ITEM_LANG = "item"  # instruction language = each text item's own language (V1 then uses English)
+ITEM_LANG = "item"  # instruction language = each item's own language (T1–T4 and V1)
 INSTRUCTION_LANGS = [ITEM_LANG] + sorted(PROMPTS["text"])
 
 
@@ -188,10 +188,12 @@ def load_gold(data_dir, task):
 
 def build_prompt(item, instruction_lang=ITEM_LANG):
     """One user message. Text tasks (T1–T4): the instruction comes first and is built from prompts.json for
-    the task and format, by default in the item's own language. V1: the generic vision prompt."""
+    the task and format, by default in the item's own language. V1: the vision prompt, also by default in the item's
+    own language."""
+    lang = item["language"] if instruction_lang == ITEM_LANG else instruction_lang
     if item["task"] in VISION_TASKS:
-        return _vision_prompt(item, "en" if instruction_lang == ITEM_LANG else instruction_lang)
-    p = PROMPTS["text"][item["language"] if instruction_lang == ITEM_LANG else instruction_lang]
+        return _vision_prompt(item, lang)
+    p = PROMPTS["text"][lang]
     read = [p["read"]] if item["task"] == "T3" else []
     if item["format"] == "mcqa":
         ins = read + [p["choose"], p["choose_rule"]]
@@ -211,16 +213,14 @@ def _vision_prompt(item, instruction_lang):
     if instruction_lang not in PROMPTS["vision"]:
         raise ValueError(f"V1 instructions exist only in {sorted(PROMPTS['vision'])}, not '{instruction_lang}'")
     ins = PROMPTS["vision"][instruction_lang]
-    parts = []
-    if item.get("passage"):
-        parts.append(f"{ins['passage']}\n{item['passage'].strip()}")
-    q = f"{ins['question']} {item['question'].strip()}"
+    passage = [f"{ins['passage']}\n{item['passage'].strip()}"] if item.get("passage") else []
     if item["format"] == "mcqa":
-        q += "\n" + "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
-        parts += [q, ins["mc"]]
-    else:  # completion and open questions both ask for a single word
-        parts += [q, (ins["blank"] + " " if "___" in item["question"] else "") + ins["open"]]
-    return "\n\n".join(parts)
+        q = f"{ins['question']} {item['question'].strip()}\n"
+        q += "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
+        return "\n\n".join(passage + [q, ins["mc"]])
+    # completion (and open): the item is a statement to complete ("Görseldeki yapının bulunduğu şehir:"), so the
+    # instruction comes first and the item last, as in T1–T4
+    return "\n\n".join([ins["complete"]] + passage + [item["question"].strip()])
 
 
 # --------------------------------------------------------------------------- models
@@ -664,7 +664,7 @@ def main():
     r.add_argument("--batch-size", type=int, default=None, help="default 8 (text) / 1 (vision)")
     r.add_argument("--max-new-tokens", type=int, default=32, help="raise for reasoning models")
     r.add_argument("--instruction-lang", choices=INSTRUCTION_LANGS, default=ITEM_LANG,
-                   help="item = each text item's own language (V1: English); or one language for all")
+                   help="item = each item's own language (T1–T4 and V1); or one language for all")
     r.add_argument("--limit", type=int, default=None, help="only the first N questions per task")
     r.add_argument("--no-score", action="store_true")
     r.add_argument("--v1", default=V1_SOURCE, help="V1 data: Hugging Face dataset repo id or local folder")
