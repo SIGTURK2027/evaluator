@@ -30,10 +30,12 @@ def question_ids(data_dir, v1_source=None):
     for task in ev.TEXT_TASKS:
         path = os.path.join(data_dir, "questions", f"{task}.json")
         if os.path.exists(path):
-            ids.update((it["id"], task) for it in ev._read_json(path)["items"])
+            ids.update((it["id"], task) for it in ev._read_json(path)["items"] if it["language"] in ev.LANGUAGES)
     if v1_source:
         with open(os.path.join(ev.v1_dir(v1_source), "metadata.jsonl"), encoding="utf-8") as f:
-            ids.update((json.loads(line)["rendering_id"], "V1") for line in f if line.strip())
+            rows = [json.loads(line) for line in f if line.strip()]
+        ids.update((r["rendering_id"], "V1") for r in rows if r["language"] in ev.LANGUAGES
+                   and r["photo_id"].split("-")[1].lower() in ev.SOURCE_CULTURES)
     return ids
 
 

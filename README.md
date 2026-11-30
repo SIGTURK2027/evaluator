@@ -1,8 +1,8 @@
 # SIGTURK 2027 Shared Task: evaluator
 
 This repository runs a model on the SIGTURK 2027 tasks and scores its answers. It covers the Text / LLM track
-(T1–T4) and the Vision / VLM track (V1) in five Turkic languages: Turkish (tr), Azerbaijani (az), Kazakh (kk),
-Uzbek (uz) and Uyghur (ug).
+(T1–T4) and the Vision / VLM track (V1) in four Turkic languages: Turkish (tr), Azerbaijani (az), Kazakh (kk)
+and Uzbek (uz).
 
 - Tasks and rules: https://sigturk2027.github.io
 - Validation data: [`metunlp/sigturk2027sharedtask`](https://huggingface.co/datasets/metunlp/sigturk2027sharedtask)
@@ -54,15 +54,18 @@ python evaluate.py run --model Qwen/Qwen2.5-VL-3B-Instruct --vision --out runs/q
 
 The validation data has no answers, so `run` writes the predictions and skips scoring.
 
+The evaluator reads only the shared-task languages (`LANGUAGES` in `evaluate.py`: tr, az, kk, uz). Uyghur was
+dropped on 30 November 2026; Uyghur questions and V1 photos of Uyghur culture are skipped if a data folder still has them.
+
 ## Data
 
 | Task | Name | Formats | Languages |
 |---|---|---|---|
-| T1 | Cultural knowledge and references | multiple choice, fill in the blank | tr, az, kk, uz, ug |
-| T2 | Idioms and fixed expressions | multiple choice, fill in the blank | tr, az, kk, uz, ug |
-| T3 | Reading comprehension | multiple choice, fill in the blank, with a passage | tr, az, kk, uz, ug |
-| T4 | Cross-lingual cultural understanding | one question in several languages; scored by consistency | tr, az, kk, uz, ug |
-| V1 | Visual cultural grounding | multiple choice (MCQ), fill in the blank (BLANK), with a photo | tr, az, kk, uz, ug |
+| T1 | Cultural knowledge and references | multiple choice, fill in the blank | tr, az, kk, uz |
+| T2 | Idioms and fixed expressions | multiple choice, fill in the blank | tr, az, kk, uz |
+| T3 | Reading comprehension | multiple choice, fill in the blank, with a passage | tr, az, kk, uz |
+| T4 | Cross-lingual cultural understanding | one question in several languages; scored by consistency | tr, az, kk, uz |
+| V1 | Visual cultural grounding | multiple choice (MCQ), fill in the blank (BLANK), with a photo | tr, az, kk, uz |
 
 **Text tasks (T1–T4).** A data folder holds `questions/<task>.json` and, where answers are available,
 `gold/<task>.json`:
@@ -104,7 +107,7 @@ one language:
 
 Each question becomes one user message, formatted with the model's own chat template. The instruction comes from
 [`prompts.json`](prompts.json). By default it is in the language of the question (`--instruction-lang item`);
-`--instruction-lang en` (or `tr`, `az`, `kk`, `uz`, `ug`) uses one language for all questions.
+`--instruction-lang en` (or `tr`, `az`, `kk`, `uz`) uses one language for all questions.
 
 | Format | Instruction parts, in order |
 |---|---|
@@ -149,7 +152,7 @@ blank are removed, and the rest must still match exactly.
 | Apostrophe variants (ʻ ‘ ’ ʼ \` ´) unified | all |
 | Punctuation and symbols → space | all |
 | `<think>…</think>` removed | all |
-| Arabic-script diacritics and tatweel removed | all (matters for ug) |
+| Arabic-script diacritics and tatweel removed | all |
 
 ı and i are not folded: `Istanbul` is correct only if it is an accepted spelling.
 

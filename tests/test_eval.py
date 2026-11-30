@@ -105,7 +105,7 @@ def test_text_prompt_uses_item_language_by_default():
     p = ev.PROMPTS["text"]
     assert ev.build_prompt(completion("T1", "kk")).startswith(p["kk"]["fill"])
     assert ev.build_prompt(completion("T1", "kk"), "en").startswith(p["en"]["fill"])
-    assert ev.build_prompt(mcqa("T1", "ug")).startswith(p["ug"]["choose"])
+    assert ev.build_prompt(mcqa("T1", "uz")).startswith(p["uz"]["choose"])
 
 
 def test_text_prompt_adds_task_hint_in_order_and_item_last():
@@ -131,8 +131,8 @@ def test_vision_prompt_uses_item_language_by_default():
     assert ev.build_prompt(item) == f"{p['kk']['question']} q?\nA) a\nB) b\nC) c\nD) d\n\n{p['kk']['mc']}"
     assert ev.build_prompt(item, "en") == ("Question: q?\nA) a\nB) b\nC) c\nD) d\n\n"
                                            "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.")
-    blank = {**item, "language": "ug", "format": "completion", "question": "Görseldeki yapının bulunduğu şehir: "}
-    assert ev.build_prompt(blank) == f"{p['ug']['complete']}\n\nGörseldeki yapının bulunduğu şehir:"  # item last
+    blank = {**item, "language": "uz", "format": "completion", "question": "Görseldeki yapının bulunduğu şehir: "}
+    assert ev.build_prompt(blank) == f"{p['uz']['complete']}\n\nGörseldeki yapının bulunduğu şehir:"  # item last
     with pytest.raises(ValueError):
         ev.build_prompt({**item, "language": "xx"})
 
@@ -243,6 +243,20 @@ def test_v1_gold_file_with_unknown_id_is_rejected(tmp_path):
         f.write(json.dumps({"rendering_id": "V1-XX-999-B:tr", "gold_answer": ["x"]}) + "\n")
     with pytest.raises(ValueError, match="not in metadata.jsonl"):
         ev.load_v1(data)
+
+
+def test_v1_skips_languages_and_cultures_outside_the_shared_task(tmp_path, monkeypatch):
+    rows = V1_ROWS + [v1_row("V1-AZ-901-M:ug", "multiple_choice", ["a", "b", "c", "d"], ["c"], "ug"),
+                      v1_row("V1-UG-901-M:tr", "multiple_choice", ["a", "b", "c", "d"], ["c"])]
+    monkeypatch.setattr(ev, "V1_SOURCE", public_v1(tmp_path, rows, gold_file=True))
+    assert set(ev.load_gold("unused", "V1")) == {"V1-AZ-901-M:tr", "V1-AZ-901-B:kk"}
+
+
+def test_text_questions_outside_the_shared_task_languages_are_skipped(tmp_path):
+    (tmp_path / "questions").mkdir()
+    items = [{**completion("T1", lang), "id": lang} for lang in ("tr", "ug")]
+    (tmp_path / "questions" / "T1.json").write_text(json.dumps({"task": "T1", "items": items}), encoding="utf-8")
+    assert [it["id"] for it in ev.load_questions(str(tmp_path), "T1")] == ["tr"]
 
 
 def test_v1_mcq_options_are_checked_without_gold(tmp_path):

@@ -17,7 +17,7 @@ def text_data(tmp_path, items):
     q = tmp_path / "text" / "questions"
     q.mkdir(parents=True)
     for task, ids in items.items():
-        (q / f"{task}.json").write_text(json.dumps({"task": task, "items": [{"id": i} for i in ids]}), encoding="utf-8")
+        (q / f"{task}.json").write_text(json.dumps({"task": task, "items": [{"id": i, "language": "tr"} for i in ids]}), encoding="utf-8")
     return str(tmp_path / "text")
 
 
@@ -88,6 +88,13 @@ def test_v1_ids_come_from_metadata_without_gold(tmp_path):
     assert r["errors"] == [] and r["tasks"] == ["V1"] and r["missing"] == {"V1": 1}
     assert not os.path.exists(os.path.join(out, "T1.json"))  # text track not entered
     assert json.load(open(os.path.join(out, "V1.json"), encoding="utf-8"))["predictions"] == {"V1-AZ-901-B:tr": "Testkent"}
+
+
+def test_v1_ids_outside_the_shared_task_are_not_questions(tmp_path):
+    data = text_data(tmp_path, TEXT)
+    v1 = v1_public(tmp_path, ["V1-AZ-901-B:tr", "V1-AZ-901-B:ug", "V1-UG-901-B:tr"])
+    r = submission.convert(write_csv(tmp_path, "id,prediction\nV1-AZ-901-B:tr,Testkent\n"), data, None, v1)
+    assert r["errors"] == [] and r["missing"] == {"V1": 0}
 
 
 def test_check_only_writes_nothing(tmp_path):
