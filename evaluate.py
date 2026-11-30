@@ -67,9 +67,11 @@ CULTURE_TASKS = ["T1", "T2"]   # text-track ranking (Culture Score); see the lea
 SEPARATE_TASKS = ["T3", "T4"]  # reported next to the Culture Score, not averaged into it
 VISION_TASKS = ["V1"]
 LETTERS = "ABCD"
+LANGUAGES = ("tr", "az", "kk", "uz")  # shared-task languages; Uyghur (ug) was dropped on 2026-11-30
+SOURCE_CULTURES = LANGUAGES  # V1 photos are scored only if their source culture is one of these
 BREAKDOWNS = ["source_culture"]  # extra V1 item fields reported as macro scores
 LABELS = {
-    "source_culture": ("kaynak kültür", {"tr": "Türk", "uz": "Özbek", "az": "Azerbaycan", "kk": "Kazak", "ug": "Uygur"}),
+    "source_culture": ("kaynak kültür", {"tr": "Türk", "uz": "Özbek", "az": "Azerbaycan", "kk": "Kazak"}),
 }
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts.json"), encoding="utf-8") as _f:
@@ -139,8 +141,11 @@ def load_v1(source=None):
     folder = v1_dir(source or V1_SOURCE)
     gold_path = os.path.join(folder, "gold.jsonl")
     golds = {r["rendering_id"]: r["gold_answer"] for r in _read_jsonl(gold_path)} if os.path.exists(gold_path) else {}
-    out = {}
+    out, skipped = {}, set()
     for r in _read_jsonl(os.path.join(folder, "metadata.jsonl")):
+        if r["language"] not in LANGUAGES or r["photo_id"].split("-")[1].lower() not in SOURCE_CULTURES:
+            skipped.add(r["rendering_id"])  # outside the shared-task languages and cultures
+            continue
         subtask, name, fmt = V1_SUBTASKS[r["format"]]
         item = {"id": r["rendering_id"], "task": "V1", "subtask": subtask, "subtask_name": name,
                 "language": r["language"], "group": r["question_id"], "photo_id": r["photo_id"],
@@ -152,7 +157,7 @@ def load_v1(source=None):
             item["options"] = r["options"]
         answers = golds.get(item["id"], r.get("gold_answer"))
         out[item["id"]] = (item, None if answers is None else v1_gold(item, answers))
-    unknown = set(golds) - set(out)
+    unknown = set(golds) - set(out) - skipped
     if unknown:
         raise ValueError(f"gold.jsonl has {len(unknown)} ids that are not in metadata.jsonl, e.g. {sorted(unknown)[0]}")
     return out
@@ -162,7 +167,8 @@ def load_questions(data_dir, task):
     """Question items with the image path resolved relative to data_dir (V1: read from V1_SOURCE)."""
     if task == "V1":
         return [item for item, _ in load_v1().values()]
-    items = _read_json(os.path.join(data_dir, "questions", f"{task}.json"))["items"]
+    items = [it for it in _read_json(os.path.join(data_dir, "questions", f"{task}.json"))["items"]
+             if it["language"] in LANGUAGES]
     for it in items:
         it["task"] = task
         if it.get("image"):

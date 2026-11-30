@@ -55,17 +55,6 @@
       "T2": "Bo‘sh joy frazeologizm yoki maqolning bir so‘zidir.",
       "T3": "Yetishmayotgan so‘z matnda bor.",
       "T4": "Agar bo‘sh joy boshqa tildan olingan iboraning ichida bo‘lsa, yetishmayotgan so‘zni o‘sha tilda yozing."
-    },
-    "ug": {
-      "passage": "تېكىست:",
-      "fill": "تۆۋەندىكى تېكىستتىكى بوش ئورۇننى (____) تولدۇرۇڭ.",
-      "fill_rule": "پەقەت كەم بولغان سۆز ياكى ئىبارىنى جۈملىگە ماس شەكىلدە يېزىڭ. چۈشەندۈرۈش بەرمەڭ.",
-      "choose": "توغرا جاۋابنى تاللاڭ.",
-      "choose_rule": "پەقەت ئۇنىڭ ھەرپىنى (A، B، C ياكى D) يېزىڭ. چۈشەندۈرۈش بەرمەڭ.",
-      "read": "ئالدى بىلەن تېكىستنى ئوقۇڭ.",
-      "T2": "بوش ئورۇن بىر ئىبارە ياكى ماقالنىڭ بىر سۆزى.",
-      "T3": "كەم بولغان سۆز تېكىستتە بار.",
-      "T4": "ئەگەر بوش ئورۇن باشقا تىلدىن ئېلىنغان ئىبارىنىڭ ئىچىدە بولسا، كەم بولغان سۆزنى شۇ تىلدا يېزىڭ."
     }
   },
   "vision": {
@@ -98,12 +87,6 @@
       "question": "Savol:",
       "mc": "Faqat to‘g‘ri variantning harfi (A, B, C yoki D) bilan javob bering. Izoh bermang.",
       "complete": "Rasmga qarab quyidagi gapni to‘ldiring. Faqat yetishmayotgan ma’lumotni bitta so‘z yoki qisqa ibora bilan yozing. Berilgan gapni takrorlamang va izoh qo‘shmang."
-    },
-    "ug": {
-      "passage": "تېكىست:",
-      "question": "سوئال:",
-      "mc": "پەقەت توغرا جاۋابنىڭ ھەرپى (A، B، C ياكى D) بىلەن جاۋاب بېرىڭ. چۈشەندۈرۈش بەرمەڭ.",
-      "complete": "رەسىمگە ئاساسەن تۆۋەندىكى جۈملىنى تولۇقلاڭ. پەقەت كەم بولغان ئۇچۇرنى بىر سۆز ياكى قىسقا ئىبارە بىلەن يېزىڭ. بېرىلگەن جۈملىنى تەكرارلىماڭ ۋە چۈشەندۈرۈش قوشماڭ."
     }
   }
 }
