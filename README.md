@@ -4,7 +4,7 @@ This repository runs a model on the SIGTURK 2027 tasks and scores its answers. I
 (T1–T4) and the Vision / VLM track (V1) in four Turkic languages: Turkish (tr), Azerbaijani (az), Kazakh (kk)
 and Uzbek (uz).
 
-- Tasks and rules: https://sigturk2027.github.io
+- Tasks and rules: https://sigturk.github.io/workshops/2027/shared-task/
 - Validation data: [`metunlp/sigturk2027sharedtask`](https://huggingface.co/datasets/metunlp/sigturk2027sharedtask)
   on Hugging Face (gated: accept the terms on the dataset page first)
 
