@@ -86,6 +86,15 @@ def test_mcqa_same_for_text_and_v1(task):
     assert ev.score_item(item, {"answer": "B"}, "A")[1] == 0
 
 
+@pytest.mark.parametrize("response,letter", [
+    ("Домбыра", "B"), ("Адалбақан", "C"), ("Сақ", "A"), ("Ахмет Байтұрсынұлы", "D"),  # option text starting with А/В/С/Д
+    ("Жауап: Домбыра", "B"), ("В", "B"), ("В) Домбыра", "B"), ("(С)", "C"), ("Жауап: Д", "D"), ("**А**", "A"),
+])
+def test_mcqa_cyrillic_letters_only_count_when_they_stand_alone(response, letter):
+    options = ["Сақ", "Домбыра", "Адалбақан", "Ахмет Байтұрсынұлы"]
+    assert ev.extract_letter(response, options, "kk") == letter
+
+
 # --------------------------------------------------------------------------- prompts
 
 def mcqa(task, lang="tr", **kw):
