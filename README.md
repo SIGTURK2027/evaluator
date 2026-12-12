@@ -215,7 +215,8 @@ python submission.py --csv team.csv --data metunlp/sigturk2027sharedtask --v1 me
 ```
 
 The check reads only the questions, never the answers. A wrong header, a row without exactly two columns, a duplicate `id` or an `id`
-that is not a question rejects the file. Missing ids are reported; they count as wrong.
+that is not a question rejects the file. Rows of Uyghur questions or of V1 photos of Uyghur culture (still in the
+Hugging Face files) are ignored and reported, not rejected. Missing ids are reported; they count as wrong.
 
 ## API baselines
 
