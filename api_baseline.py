@@ -15,7 +15,7 @@ local evaluator does (longest side 1024 px) and sent as JPEG.
   METU_GEMINI_API_KEY=... python api_baseline.py --provider gemini --model gemini-3.5-flash-lite \
       --data data/sample --out runs/gemini-3.5-flash-lite --reasoning minimal --max-tokens 1024
   python evaluate.py score --data data/sample --predictions runs/llama-3.1-8b
-Without gold answers (the public validation data) the predictions are written and scoring is skipped.
+Without gold answers in the data the predictions are written and scoring is skipped.
 
 Needs: pip install httpx (and pillow for V1)
 """
@@ -171,8 +171,7 @@ async def run_task(provider, model, data_dir, task, out_dir, max_tokens, concurr
 
 def provenance(data_dir, tasks):
     """Question-file checksums and the evaluator commit (None outside a git checkout), for run_meta.json."""
-    files = {t: os.path.join(ev.v1_dir(ev.V1_SOURCE), "metadata.jsonl") if t in ev.VISION_TASKS
-             else os.path.join(data_dir, "questions", f"{t}.json") for t in tasks}
+    files = {t: ev.v1_file() if t in ev.VISION_TASKS else ev.question_file(data_dir, t) for t in tasks}
     sums = {}
     for t, path in files.items():
         with open(path, "rb") as f:

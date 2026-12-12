@@ -270,3 +270,91 @@ def test_text_data_without_gold_files(tmp_path):
     assert not ev.has_gold(str(tmp_path), "T1")
     with pytest.raises(FileNotFoundError):
         ev.load_gold(str(tmp_path), "T1")
+
+
+# --------------------------------------------------------------------------- Hugging Face dataset layout
+
+HF_T4 = [
+    {"id": "D-1", "group": "D-0", "subtask": "T4.1", "language": "az", "format": "mcqa", "question": "q?",
+     "options": ["Sümük", "Mis", "Qamış", "Taxta"], "gold_answer": ["Qamış"]},
+    {"id": "D-2", "group": "D-0", "subtask": "T4.1", "language": "kk", "format": "completion", "question": "q ____.",
+     "gold_answer": ["Қамыс", "қамыс"]},
+    {"id": "D-3", "group": "D-9", "subtask": "T4.1", "language": "ug", "format": "completion", "question": "q ____.",
+     "gold_answer": ["x"]},
+]
+
+
+def hf_text(root, task="T4", items=HF_T4):
+    """<root>/LLM/<task>_validation.json as in the Hugging Face dataset (gold_answer inside each item)."""
+    (root / "LLM").mkdir(parents=True, exist_ok=True)
+    (root / "LLM" / f"{task}_validation.json").write_text(
+        json.dumps({"canary": "c", "task": task, "split": "validation", "items": items}, ensure_ascii=False),
+        encoding="utf-8")
+    return str(root)
+
+
+@pytest.mark.parametrize("sub", ["", "LLM"])
+def test_hf_text_layout_reads_questions_and_gold_from_root_or_llm_folder(tmp_path, sub):
+    data = os.path.join(hf_text(tmp_path), sub)
+    assert ev.available_tasks(data) == ["T4", "V1"]
+    items = ev.load_questions(data, "T4")
+    assert [it["id"] for it in items] == ["D-1", "D-2"]  # Uyghur skipped
+    assert all("gold_answer" not in it for it in items)
+    assert "Qamış" not in ev.build_prompt(items[1]) and "gold" not in json.dumps(items)
+    assert ev.has_gold(data, "T4")
+    assert ev.load_gold(data, "T4") == {"D-1": {"answer": "C", "answer_text": "Qamış"},
+                                        "D-2": {"answers": ["Қамыс", "қамыс"]}}
+
+
+def test_hf_text_layout_scores_t4_by_consistency(tmp_path):
+    data, pred = hf_text(tmp_path / "data"), tmp_path / "pred"
+    pred.mkdir()
+    (pred / "T4.json").write_text(json.dumps({"predictions": {"D-1": "C", "D-2": "қамыс"}}), encoding="utf-8")
+    s = ev.score(data, str(pred), verbose=False)
+    assert s["tasks"]["T4"]["score"] == 1.0 and s["tasks"]["T4"]["parallel_items"] == 1
+    (pred / "T4.json").write_text(json.dumps({"predictions": {"D-1": "C", "D-2": "yanlış"}}), encoding="utf-8")
+    assert ev.score(data, str(pred), verbose=False)["tasks"]["T4"]["score"] == 0.0
+
+
+def test_t4_without_group_warns_and_leaves_the_t4_score_empty(tmp_path, capsys):
+    items = [{k: v for k, v in it.items() if k != "group"} for it in HF_T4]
+    data, pred = hf_text(tmp_path / "data", items=items), tmp_path / "pred"
+    pred.mkdir()
+    (pred / "T4.json").write_text(json.dumps({"predictions": {"D-1": "C", "D-2": "қамыс"}}), encoding="utf-8")
+    s = ev.score(data, str(pred), verbose=False)
+    assert s["tasks"]["T4"]["score"] is None and s["tasks"]["T4"]["items_without_group"] == 2
+    assert s["tasks"]["T4"]["accuracy"] == 1.0
+    assert "no 'group' field" in capsys.readouterr().err
+
+
+def test_hf_text_item_without_gold_answer_means_no_gold(tmp_path):
+    items = [{k: v for k, v in it.items() if k != "gold_answer"} for it in HF_T4]
+    data = hf_text(tmp_path, items=items)
+    assert not ev.has_gold(data, "T4")
+    with pytest.raises(FileNotFoundError):
+        ev.load_gold(data, "T4")
+
+
+def hf_vlm(root, rows):
+    """<root>/VLM/VLM_validation.json (a JSON object with items, not JSONL) as in the Hugging Face dataset."""
+    (root / "VLM").mkdir(parents=True)
+    hf = [{"id": r["rendering_id"], **{k: v for k, v in r.items() if k != "rendering_id"},
+           "format": {"multiple_choice": "mcqa", "fill_blank": "completion"}[r["format"]]} for r in rows]
+    (root / "VLM" / "VLM_validation.json").write_text(json.dumps({"task": "VLM", "items": hf}, ensure_ascii=False),
+                                                     encoding="utf-8")
+    return str(root)
+
+
+@pytest.mark.parametrize("sub", ["", "VLM"])
+def test_hf_vlm_layout(tmp_path, monkeypatch, sub):
+    rows = V1_ROWS + [v1_row("V1-UG-901-M:tr", "multiple_choice", ["a", "b", "c", "d"], ["c"])]
+    root = hf_vlm(tmp_path, rows)
+    monkeypatch.setattr(ev, "V1_SOURCE", os.path.join(root, sub))
+    items = {it["id"]: it for it in ev.load_questions("unused", "V1")}
+    assert set(items) == {"V1-AZ-901-M:tr", "V1-AZ-901-B:kk"}
+    mc, blank = items["V1-AZ-901-M:tr"], items["V1-AZ-901-B:kk"]
+    assert (mc["subtask"], mc["format"], blank["subtask"], blank["format"]) == ("MCQ", "mcqa", "BLANK", "completion")
+    assert mc["image_path"] == os.path.join(root, "VLM", "images", "V1-AZ-901.jpg")
+    assert ev.load_gold("unused", "V1") == {"V1-AZ-901-M:tr": {"answer": "C", "answer_text": "c"},
+                                            "V1-AZ-901-B:kk": {"answers": ["Testkent", "Test-kent"]}}
+    assert ev.v1_file() == os.path.join(root, "VLM", "VLM_validation.json")

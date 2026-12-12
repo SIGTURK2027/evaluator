@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """SIGTURK 2027 evaluation with Hugging Face transformers models (text T1–T4 + vision V1).
 
-Data
-  <data>/questions/T1.json   T1–T4 questions shown to the model
-  <data>/gold/T1.json        T1–T4 ground truth, only used for scoring (not in the public data)
-  V1 is read from the Hugging Face dataset metunlp/sigturk2027sharedtask, folder vlm/validation/ (--v1 /
-  SIGTURK_V1 can point to another repo id or a local folder):
-    metadata.jsonl           one row per question rendering with file_name, rendering_id, question_id,
-                             photo_id, language, format (multiple_choice | fill_blank), question, options
-    gold.jsonl               {rendering_id, gold_answer} per row; only in the organizers' private data
-                             (an older layout keeps gold_answer inside metadata.jsonl; both are read)
-    images/                  images (file_name is relative to the folder)
-  Without gold (the public data), `run` writes the predictions and skips scoring.
+Data (--data for T1–T4, --v1 for V1: a Hugging Face dataset repo id or a local folder)
+  Hugging Face dataset metunlp/sigturk2027sharedtask (validation, answers included):
+    LLM/T1_validation.json   T1–T4: {"task", "items": [...]}; each item has id, subtask, language, format
+                             (mcqa | completion), question, options (mcqa), passage (T3), group (T4) and
+                             gold_answer (accepted answers; for mcqa the correct option text)
+    VLM/VLM_validation.json  V1: {"task": "VLM", "items": [...]}; id (V1-AZ-001-B:tr), question_id, photo_id,
+                             language, format, question, options, file_name (relative to VLM/), gold_answer
+    VLM/images/
+  --data / --v1 accept the repo id (downloaded into the Hugging Face cache), the downloaded root, or the
+  LLM/ or VLM/ folder. gold_answer is used only for scoring and never shown to the model.
+  Older layout, still read (data/sample):
+    <data>/questions/T1.json + <data>/gold/T1.json; V1: metadata.jsonl (+ gold.jsonl) + images/
+  Without gold, `run` writes the predictions and skips scoring.
 
 CLI
   python evaluate.py run   --model meta-llama/Llama-3.2-1B-Instruct --data data/sample --tasks T1 T2 T3 T4 --out runs/llama-3.2-1b
-  python evaluate.py run   --model Qwen/Qwen2.5-VL-3B-Instruct      --data data/sample --tasks V1 --out runs/qwen2.5-vl-3b
+  python evaluate.py run   --model meta-llama/Llama-3.2-1B-Instruct --data metunlp/sigturk2027sharedtask --out runs/llama-val
+  python evaluate.py run   --model Qwen/Qwen2.5-VL-3B-Instruct      --vision --out runs/qwen2.5-vl-3b
   python evaluate.py score --data data/sample --predictions runs/llama-3.2-1b
 Python (notebook)
   from evaluate import load_model, run_task, score
@@ -40,7 +43,7 @@ Aggregation (macro only)
   and averaged over subtasks (macro). Per-language T4 accuracy is reported for information only.
   Leaderboard: text track ranked by the Culture Score = mean(T1, T2); T3 and T4 (T4 = consistency) are reported
   separately. VLM puanı = mean of the vision tasks (V1).
-  V1 (metadata.jsonl): subtasks MCQ and BLANK (by format), plus a breakdown by source culture,
+  V1: subtasks MCQ and BLANK (by format), plus a breakdown by source culture,
   macro-averaged the same way; cross-lingual consistency over question_id is reported for information.
 """
 import argparse
@@ -87,30 +90,75 @@ def _read_json(path):
         return json.load(f)
 
 
-# V1 data: a Hugging Face dataset repo (its vlm/validation/ folder) or a local folder holding metadata.jsonl + images/
-V1_SOURCE = os.environ.get("SIGTURK_V1", "metunlp/sigturk2027sharedtask")
-V1_HF_FOLDER = "vlm/validation"
+# Data source: a Hugging Face dataset repo id or a local folder. The Hugging Face dataset keeps T1–T4 in
+# LLM/<task>_validation.json and V1 in VLM/VLM_validation.json + VLM/images/, with the accepted answers in each
+# item's gold_answer field. The older layout (questions/<task>.json + gold/<task>.json for T1–T4,
+# metadata.jsonl + images/ for V1) is still read, e.g. for data/sample.
+HF_DATASET = "metunlp/sigturk2027sharedtask"
+V1_SOURCE = os.environ.get("SIGTURK_V1", HF_DATASET)
+HF_TEXT_FOLDER, HF_VISION_FOLDER, HF_VISION_FILE = "LLM", "VLM", "VLM_validation.json"
+REPO_ID = re.compile(r"^[\w.-]+/[\w.-]+$")
+
+
+@functools.lru_cache(maxsize=None)
+def _local(source, folder):
+    """Local folder for `source`. A repo id that is not a local path is downloaded once into the Hugging Face
+    cache (only its `folder`); the dataset is gated, so this needs `hf auth login` or HF_TOKEN."""
+    if os.path.isdir(source) or not REPO_ID.match(source):
+        return source
+    from huggingface_hub import snapshot_download
+    try:
+        return snapshot_download(source, repo_type="dataset", allow_patterns=[f"{folder}/*"])
+    except Exception as e:  # e.g. a mistyped local path that looks like owner/name
+        raise FileNotFoundError(f"{source}: not a local folder, and not readable as a Hugging Face dataset "
+                                f"({type(e).__name__}: {e})") from e
+
+
+def question_file(data_dir, task):
+    """Path of the T1–T4 question file in data_dir (a repo id, the dataset root, its LLM/ folder or an older
+    questions/ + gold/ folder), or None."""
+    root = _local(data_dir, HF_TEXT_FOLDER)
+    for path in (os.path.join(root, "questions", f"{task}.json"),
+                 os.path.join(root, HF_TEXT_FOLDER, f"{task}_validation.json"),
+                 os.path.join(root, f"{task}_validation.json")):
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _gold_file(data_dir, task):
+    """Older layout only: <data>/gold/<task>.json next to questions/<task>.json."""
+    path = question_file(data_dir, task)
+    if path and os.path.basename(os.path.dirname(path)) == "questions":
+        gold = os.path.join(os.path.dirname(os.path.dirname(path)), "gold", f"{task}.json")
+        return gold if os.path.exists(gold) else None
+    return None
 
 
 @functools.lru_cache(maxsize=None)
 def v1_dir(source):
-    """Local folder with metadata.jsonl + images/. A repo id is downloaded once into the HF cache
-    (a private repo needs `hf auth login` or HF_TOKEN)."""
-    if os.path.isdir(source):
-        return source
-    from huggingface_hub import snapshot_download
-    root = snapshot_download(source, repo_type="dataset", allow_patterns=[f"{V1_HF_FOLDER}/*"])
-    return os.path.join(root, V1_HF_FOLDER)
+    """Local V1 folder: VLM_validation.json (Hugging Face layout) or metadata.jsonl (older layout), images/
+    next to it. source: repo id, the dataset root, or the V1 folder itself."""
+    root = _local(source, HF_VISION_FOLDER)
+    sub = os.path.join(root, HF_VISION_FOLDER)
+    return sub if os.path.exists(os.path.join(sub, HF_VISION_FILE)) else root
+
+
+def v1_file(source=None):
+    """The V1 question file: VLM_validation.json, or metadata.jsonl in the older layout."""
+    folder = v1_dir(source or V1_SOURCE)
+    path = os.path.join(folder, HF_VISION_FILE)
+    return path if os.path.exists(path) else os.path.join(folder, "metadata.jsonl")
 
 
 def available_tasks(data_dir):
     """T1–T4 files found in data_dir, plus V1 (which comes from V1_SOURCE, not from data_dir)."""
-    qdir = os.path.join(data_dir, "questions")
-    names = {os.path.splitext(f)[0] for f in os.listdir(qdir) if f.endswith(".json")} if os.path.isdir(qdir) else set()
-    return [t for t in TEXT_TASKS if t in names] + VISION_TASKS
+    return [t for t in TEXT_TASKS if question_file(data_dir, t)] + VISION_TASKS
 
 
-V1_SUBTASKS = {"multiple_choice": ("MCQ", "Çoktan seçmeli", "mcqa"), "fill_blank": ("BLANK", "Boşluk doldurma", "completion")}
+# V1 format -> (subtask, subtask name, scoring format); the older layout names the formats multiple_choice / fill_blank
+V1_SUBTASKS = {"mcqa": ("MCQ", "Çoktan seçmeli", "mcqa"), "completion": ("BLANK", "Boşluk doldurma", "completion")}
+V1_SUBTASKS.update(multiple_choice=V1_SUBTASKS["mcqa"], fill_blank=V1_SUBTASKS["completion"])
 
 
 def _read_jsonl(path):
@@ -118,36 +166,45 @@ def _read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def v1_gold(item, answers):
-    """Gold of one V1 item from its gold_answer list. MCQ: [correct option text], kept in the given option
-    order (the golds are balanced); fill_blank: the accepted answers."""
+def gold_from_answers(item, answers):
+    """Gold of one item from its gold_answer list. MCQ: [correct option text] -> its letter in the given option
+    order; completion: the accepted answers."""
     golds = [g for g in answers if g and g.strip()]
     if item["format"] == "mcqa":
         if len(golds) != 1 or golds[0] not in item["options"]:
             raise ValueError(f"{item['id']}: MCQ needs one gold option text")
         return {"answer": LETTERS[item["options"].index(golds[0])], "answer_text": golds[0]}
     if not golds:
-        raise ValueError(f"{item['id']}: fill_blank without accepted answers")
+        raise ValueError(f"{item['id']}: completion item without accepted answers")
     return {"answers": golds}
 
 
+v1_gold = gold_from_answers  # older name
+
+
+def v1_rows(source=None):
+    """Raw V1 rows in the shared-task languages and source cultures, each with its id under "id"."""
+    path = v1_file(source)
+    rows = _read_json(path)["items"] if path.endswith(".json") else _read_jsonl(path)
+    rows = [{**r, "id": r.get("id", r.get("rendering_id"))} for r in rows]
+    keep = [r for r in rows if r["language"] in LANGUAGES and r["photo_id"].split("-")[1].lower() in SOURCE_CULTURES]
+    return keep, {r["id"] for r in rows} - {r["id"] for r in keep}
+
+
 def load_v1(source=None):
-    """metadata.jsonl of the V1 folder (Hugging Face imagefolder: one row per question rendering, images
-    under images/) -> {id: (question_item, gold or None)}. source: repo id or local folder (default V1_SOURCE).
-    Gold comes from gold.jsonl next to metadata.jsonl (private data) or from a gold_answer field in
-    metadata.jsonl (older layout); the public data has neither, so gold is None.
+    """V1 questions -> {id: (question_item, gold or None)}. source: repo id or local folder (default V1_SOURCE).
+    Gold comes from each row's gold_answer (Hugging Face layout) or, in the older layout, from gold.jsonl next
+    to metadata.jsonl; without either, gold is None.
     Subtask follows the row's format; the question_id is the cross-language group; the source culture
     comes from the photo id (V1-AZ-001 -> az)."""
     folder = v1_dir(source or V1_SOURCE)
     gold_path = os.path.join(folder, "gold.jsonl")
     golds = {r["rendering_id"]: r["gold_answer"] for r in _read_jsonl(gold_path)} if os.path.exists(gold_path) else {}
-    out, skipped = {}, set()
-    for r in _read_jsonl(os.path.join(folder, "metadata.jsonl")):
-        if r["language"] not in LANGUAGES or r["photo_id"].split("-")[1].lower() not in SOURCE_CULTURES:
-            skipped.add(r["rendering_id"])  # outside the shared-task languages and cultures
-            continue
+    rows, skipped = v1_rows(source)
+    out = {}
+    for r in rows:
         subtask, name, fmt = V1_SUBTASKS[r["format"]]
-        item = {"id": r["rendering_id"], "task": "V1", "subtask": subtask, "subtask_name": name,
+        item = {"id": r["id"], "task": "V1", "subtask": subtask, "subtask_name": name,
                 "language": r["language"], "group": r["question_id"], "photo_id": r["photo_id"],
                 "source_culture": r["photo_id"].split("-")[1].lower(), "image": r["file_name"],
                 "image_path": os.path.join(folder, r["file_name"]), "format": fmt, "question": r["question"]}
@@ -156,19 +213,27 @@ def load_v1(source=None):
                 raise ValueError(f"{item['id']}: MCQ needs 4 distinct options")
             item["options"] = r["options"]
         answers = golds.get(item["id"], r.get("gold_answer"))
-        out[item["id"]] = (item, None if answers is None else v1_gold(item, answers))
+        out[item["id"]] = (item, None if answers is None else gold_from_answers(item, answers))
     unknown = set(golds) - set(out) - skipped
     if unknown:
         raise ValueError(f"gold.jsonl has {len(unknown)} ids that are not in metadata.jsonl, e.g. {sorted(unknown)[0]}")
     return out
 
 
+def _text_items(data_dir, task):
+    """Raw T1–T4 items in the shared-task languages (with gold_answer if the file has it)."""
+    path = question_file(data_dir, task)
+    if path is None:
+        raise FileNotFoundError(f"{task}: no question file in {data_dir}")
+    return [it for it in _read_json(path)["items"] if it["language"] in LANGUAGES]
+
+
 def load_questions(data_dir, task):
-    """Question items with the image path resolved relative to data_dir (V1: read from V1_SOURCE)."""
+    """Question items with the image path resolved relative to data_dir (V1: read from V1_SOURCE).
+    gold_answer is removed, so it never reaches a prompt."""
     if task == "V1":
         return [item for item, _ in load_v1().values()]
-    items = [it for it in _read_json(os.path.join(data_dir, "questions", f"{task}.json"))["items"]
-             if it["language"] in LANGUAGES]
+    items = [{k: v for k, v in it.items() if k != "gold_answer"} for it in _text_items(data_dir, task)]
     for it in items:
         it["task"] = task
         if it.get("image"):
@@ -177,19 +242,24 @@ def load_questions(data_dir, task):
 
 
 def has_gold(data_dir, task):
-    """True if the gold answers of `task` are available (the public data has none)."""
+    """True if the gold answers of `task` are available."""
     if task == "V1":
         return all(gold is not None for _, gold in load_v1().values())
-    return os.path.exists(os.path.join(data_dir, "gold", f"{task}.json"))
+    if _gold_file(data_dir, task):
+        return True
+    items = _text_items(data_dir, task) if question_file(data_dir, task) else []
+    return bool(items) and all("gold_answer" in it for it in items)
 
 
 def load_gold(data_dir, task):
     if not has_gold(data_dir, task):
-        raise FileNotFoundError(f"{task}: no gold answers in this data (the public data has none; "
-                                "scoring needs the organizers' private data)")
+        raise FileNotFoundError(f"{task}: no gold answers in this data")
     if task == "V1":
         return {k: gold for k, (_, gold) in load_v1().items()}
-    return _read_json(os.path.join(data_dir, "gold", f"{task}.json"))["answers"]
+    gold = _gold_file(data_dir, task)
+    if gold:
+        return _read_json(gold)["answers"]
+    return {it["id"]: gold_from_answers(it, it["gold_answer"]) for it in _text_items(data_dir, task)}
 
 
 def build_prompt(item, instruction_lang=ITEM_LANG):
@@ -553,12 +623,16 @@ def pct(x):
 
 
 def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predicted=False):
-    """Score <pred_dir>/<task>.json against <data_dir>/gold. Writes summary.json and items.csv.
+    """Score <pred_dir>/<task>.json against the gold answers of data_dir (V1: V1_SOURCE). Writes summary.json and items.csv.
     Missing predictions count as wrong unless only_predicted=True (for --limit smoke tests)."""
     tasks = tasks or [t for t in available_tasks(data_dir) if os.path.exists(os.path.join(pred_dir, f"{t}.json"))]
     rows, results, missing = [], {}, Counter()
     for task in tasks:
         items, gold = load_questions(data_dir, task), load_gold(data_dir, task)
+        no_group = sum("group" not in it for it in items) if task == "T4" else 0
+        if no_group:  # without group the parallel versions cannot be matched, so there is no T4 score
+            print(f"WARNING: T4: {no_group} of {len(items)} items have no 'group' field; T4 consistency "
+                  "(the T4 score) cannot be computed and is left empty", file=sys.stderr)
         pf = _read_json(os.path.join(pred_dir, f"{task}.json"))
         preds, model_id = pf["predictions"], pf.get("model")
         task_rows = []
@@ -588,6 +662,8 @@ def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predi
         res["consistency"], res["parallel_items"], res["consistency_by_subtask"] = consistency(scored)
         if task == "T4":  # T4 is scored by consistency only; accuracy stays as information
             res["accuracy"], res["score"] = res["score"], res["consistency"]
+        if no_group:
+            res["items_without_group"] = no_group
         res["model"] = model_id
         results[task] = res
         rows += task_rows
@@ -662,7 +738,7 @@ def main():
 
     r = sub.add_parser("run", help="generate predictions with a Hugging Face model")
     r.add_argument("--model", required=True, help="Hugging Face model id or local path")
-    r.add_argument("--data", default="data/sample")
+    r.add_argument("--data", default="data/sample", help="T1–T4 data: Hugging Face dataset repo id or local folder")
     r.add_argument("--tasks", nargs="+", default=None, help="default: T1–T4 for text models, V1 for --vision")
     r.add_argument("--vision", action="store_true", help="load an image-text-to-text model (needed for V1)")
     r.add_argument("--out", required=True)
@@ -676,7 +752,7 @@ def main():
     r.add_argument("--v1", default=V1_SOURCE, help="V1 data: Hugging Face dataset repo id or local folder")
 
     s = sub.add_parser("score", help="score predictions against the gold files")
-    s.add_argument("--data", default="data/sample")
+    s.add_argument("--data", default="data/sample", help="T1–T4 data: Hugging Face dataset repo id or local folder")
     s.add_argument("--predictions", required=True, help="folder with <task>.json prediction files")
     s.add_argument("--tasks", nargs="+", default=None)
     s.add_argument("--out", default=None, help="default: the predictions folder")

@@ -102,3 +102,19 @@ def test_check_only_writes_nothing(tmp_path):
     r = submission.convert(write_csv(tmp_path, "id,prediction\nT1-a,Su\n"), data)
     assert r["errors"] == [] and r["answered"]["T1"] == 1
     assert sorted(os.listdir(tmp_path)) == ["team.csv", "text"]
+
+
+def test_hf_layout_ids(tmp_path):
+    (tmp_path / "hf" / "LLM").mkdir(parents=True)
+    (tmp_path / "hf" / "LLM" / "T1_validation.json").write_text(json.dumps({"task": "T1", "items": [
+        {"id": "DIRECT-0001", "language": "tr", "gold_answer": ["x"]},
+        {"id": "DIRECT-0002", "language": "ug", "gold_answer": ["x"]}]}), encoding="utf-8")
+    (tmp_path / "hf" / "VLM").mkdir()
+    (tmp_path / "hf" / "VLM" / "VLM_validation.json").write_text(json.dumps({"task": "VLM", "items": [
+        {"id": "V1-AZ-901-B:tr", "question_id": "V1-AZ-901-B", "photo_id": "V1-AZ-901", "language": "tr",
+         "format": "completion", "question": "q", "file_name": "images/x.jpg", "gold_answer": ["x"]}]}), encoding="utf-8")
+    data = str(tmp_path / "hf")
+    r = submission.convert(write_csv(tmp_path, "id,prediction\nDIRECT-0001,Su\nV1-AZ-901-B:tr,Testkent\nDIRECT-0002,x\n"),
+                           data, None, data)
+    assert r["errors"] == ["unknown id: DIRECT-0002"]
+    assert r["answered"] == {"T1": 1, "V1": 1} and r["missing"] == {"T1": 0, "V1": 0}

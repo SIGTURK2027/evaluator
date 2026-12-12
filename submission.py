@@ -3,8 +3,8 @@
   python submission.py --csv team.csv --data <data> --out runs/team [--v1 <repo id or folder>] [--score]
 
 CSV: UTF-8 (a BOM is accepted), header `id,prediction`, one row per question. Text tasks: id = item id
-(DIRECT-0167); V1: id = rendering id (V1-AZ-001-B:tr). Answers that contain commas, quotes or line breaks must be
-quoted (standard CSV). The check needs only the questions, not the gold, so it runs on the public data too.
+(DIRECT-0167); V1: id = rendering id (V1-AZ-001-B:tr), the `id` field of VLM_validation.json. Answers that contain commas, quotes or line breaks must be
+quoted (standard CSV). The check reads only the questions, never the gold.
 
 Errors (nothing is written): wrong header, a row without exactly 2 columns, a duplicate id, an id that is not a
 question. Missing ids are reported and count as wrong when scored. A track the CSV takes part in (text = any T1–T4
@@ -25,17 +25,13 @@ HEADER = ["id", "prediction"]
 
 
 def question_ids(data_dir, v1_source=None):
-    """{id: task}: T1–T4 from <data_dir>/questions; V1 from metadata.jsonl when v1_source is given (no gold read)."""
+    """{id: task}: T1–T4 from data_dir; V1 from the V1 questions when v1_source is given (no gold read)."""
     ids = {}
     for task in ev.TEXT_TASKS:
-        path = os.path.join(data_dir, "questions", f"{task}.json")
-        if os.path.exists(path):
-            ids.update((it["id"], task) for it in ev._read_json(path)["items"] if it["language"] in ev.LANGUAGES)
+        if ev.question_file(data_dir, task):
+            ids.update((it["id"], task) for it in ev._text_items(data_dir, task))
     if v1_source:
-        with open(os.path.join(ev.v1_dir(v1_source), "metadata.jsonl"), encoding="utf-8") as f:
-            rows = [json.loads(line) for line in f if line.strip()]
-        ids.update((r["rendering_id"], "V1") for r in rows if r["language"] in ev.LANGUAGES
-                   and r["photo_id"].split("-")[1].lower() in ev.SOURCE_CULTURES)
+        ids.update((r["id"], "V1") for r in ev.v1_rows(v1_source)[0])
     return ids
 
 
@@ -87,7 +83,7 @@ def convert(csv_path, data_dir, out_dir=None, v1_source=None, name=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", required=True, help="submission CSV (id,prediction)")
-    ap.add_argument("--data", required=True, help="text data folder with questions/T1–T4.json")
+    ap.add_argument("--data", required=True, help="T1–T4 data: Hugging Face dataset repo id or local folder")
     ap.add_argument("--out", default=None, help="write prediction files here (omit to only check the CSV)")
     ap.add_argument("--v1", default=None, help="V1 data: Hugging Face dataset repo id or local folder")
     ap.add_argument("--name", default=None, help="model name in the prediction files (default: CSV file name)")
