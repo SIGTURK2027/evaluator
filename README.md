@@ -8,8 +8,8 @@ and Uzbek (uz).
 - Validation data: [`metunlp/sigturk2027sharedtask`](https://huggingface.co/datasets/metunlp/sigturk2027sharedtask)
   on Hugging Face (gated: accept the terms on the dataset page first)
 
-The validation answers are not public. The organizers score submissions with them. `data/sample` holds small
-examples with answers, so you can try the scorer.
+The validation set includes its accepted answers (`gold_answer` in each item), so you can score your own runs.
+`data/sample` holds a few small examples in the older file layout.
 
 ## Files
 
@@ -39,20 +39,24 @@ python evaluate.py run --model meta-llama/Llama-3.2-1B-Instruct --data data/samp
 python evaluate.py score --data data/sample --predictions runs/llama-1b
 ```
 
-Run on the validation data:
+Run on the validation data. `--data` (T1–T4) and `--v1` (V1) take the dataset id, which is downloaded into the
+Hugging Face cache, or a local copy:
 
 ```bash
 hf auth login
-hf download metunlp/sigturk2027sharedtask --repo-type dataset --local-dir sigturk2027-data
 
 # Text track (T1–T4)
-python evaluate.py run --model meta-llama/Llama-3.2-1B-Instruct --data sigturk2027-data/llm/validation --out runs/llama-1b-val
+python evaluate.py run --model meta-llama/Llama-3.2-1B-Instruct --data metunlp/sigturk2027sharedtask --out runs/llama-1b-val
 
-# Vision track (V1): the V1 questions and images come from the Hugging Face dataset
+# Vision track (V1): read from metunlp/sigturk2027sharedtask by default
 python evaluate.py run --model Qwen/Qwen2.5-VL-3B-Instruct --vision --out runs/qwen-vl-3b-val
+
+# Or from a local copy
+hf download metunlp/sigturk2027sharedtask --repo-type dataset --local-dir sigturk2027-data
+python evaluate.py score --data sigturk2027-data --v1 sigturk2027-data --predictions runs/llama-1b-val
 ```
 
-The validation data has no answers, so `run` writes the predictions and skips scoring.
+`run` scores at the end, because the validation data has answers.
 
 The evaluator reads only the shared-task languages (`LANGUAGES` in `evaluate.py`: tr, az, kk, uz). Uyghur was
 dropped on 30 November 2026; Uyghur questions and V1 photos of Uyghur culture are skipped if a data folder still has them.
@@ -67,14 +71,24 @@ dropped on 30 November 2026; Uyghur questions and V1 photos of Uyghur culture ar
 | T4 | Cross-lingual cultural understanding | one question in several languages; scored by consistency | tr, az, kk, uz |
 | V1 | Visual cultural grounding | multiple choice (MCQ), fill in the blank (BLANK), with a photo | tr, az, kk, uz |
 
-**Text tasks (T1–T4).** A data folder holds `questions/<task>.json` and, where answers are available,
-`gold/<task>.json`:
+The Hugging Face dataset has this layout:
+
+```text
+LLM/T1_validation.json … LLM/T4_validation.json
+VLM/VLM_validation.json
+VLM/images/
+```
+
+`--data` and `--v1` accept the dataset id, the downloaded root folder, or the `LLM/` or `VLM/` folder itself.
+
+**Text tasks (T1–T4).** `LLM/<task>_validation.json` holds the questions, each with its accepted answers in
+`gold_answer`. The evaluator uses `gold_answer` only for scoring and never puts it in a prompt:
 
 ```json
 {"task": "T4", "items": [
-  {"id": "T4-05-tr", "subtask": "T4.1", "language": "tr", "group": "T4-05", "format": "mcqa",
-   "question": "Türk kahvesinin pişirildiği uzun saplı kabın adı hangisidir?",
-   "options": ["Güveç", "Cezve", "Semaver", "Sahan"]}]}
+  {"id": "DIRECT-0032", "group": "DIRECT-0031", "subtask": "T4.1", "language": "az", "format": "mcqa",
+   "question": "Türkiyənin Burdur bölgəsində ənənəvi sipsi alətinin gövdəsi hansı materialdan hazırlanır?",
+   "options": ["Sümük", "Mis", "Qamış", "Taxta"], "gold_answer": ["Qamış"]}]}
 ```
 
 | Field | Meaning |
@@ -84,24 +98,29 @@ dropped on 30 November 2026; Uyghur questions and V1 photos of Uyghur culture ar
 | `format` | `mcqa` (multiple choice) or `completion` (fill in the blank). |
 | `options` | `mcqa` only: 4 options, shown as A–D in this order. |
 | `passage` | T3 only: the text the question is about. |
-| `group` | T4: the language versions of one question share it. |
+| `group` | T4: the language versions of one question share it. If T4 items have no `group`, the T4 score is left empty and the scorer prints a warning. |
+| `gold_answer` | Accepted answers. `mcqa`: the text of the correct option. `completion`: every accepted spelling. |
 
-Answer file: `{"task": "T4", "answers": {"T4-05-tr": {"answer": "B", "answer_text": "Cezve"}, "T4-01-tr": {"answers": ["Köroğlu"]}}}`.
+The older layout (`data/sample`) keeps the questions in `questions/<task>.json` and the answers in
+`gold/<task>.json`. Answer file: `{"task": "T4", "answers": {"T4-05-tr": {"answer": "B", "answer_text": "Cezve"}, "T4-01-tr": {"answers": ["Köroğlu"]}}}`.
 A `completion` question lists every accepted spelling.
 
-**Vision task (V1).** `evaluate.py` reads the `vlm/validation/` folder of the Hugging Face dataset
-(`metadata.jsonl` + `images/`) and keeps it in the Hugging Face cache. Use `--v1 <repo id | local folder>` (or the
-environment variable `SIGTURK_V1`) to read it from somewhere else. Each line of `metadata.jsonl` is one question in
-one language:
+**Vision task (V1).** `evaluate.py` reads `VLM/VLM_validation.json` and `VLM/images/` of the Hugging Face dataset
+and keeps them in the Hugging Face cache. Use `--v1 <repo id | local folder>` (or the environment variable
+`SIGTURK_V1`) to read them from somewhere else. Each item is one question in one language:
 
 | Field | Use |
 |---|---|
-| `rendering_id` | Question id; the key in prediction files. |
+| `id` | Question id (`V1-AZ-001-B:tr`); the key in prediction files. |
 | `question_id` | The language versions of one question share it. |
 | `photo_id` | The photo; its middle part is the source culture (`V1-AZ-001` → `az`). |
-| `format` | `multiple_choice` → MCQ, `fill_blank` → BLANK. |
-| `file_name` | Image path, relative to the folder. |
+| `format` | `mcqa` → MCQ, `completion` → BLANK. |
+| `file_name` | Image path, relative to `VLM/`. |
 | `question`, `options` | Question text; 4 options for multiple choice. |
+| `gold_answer` | Accepted answers, as in the text tasks. |
+
+The older V1 layout (`metadata.jsonl` with `rendering_id` and the formats `multiple_choice` / `fill_blank`) is
+still read.
 
 ## Prompts
 
@@ -186,17 +205,18 @@ format and run `evaluate.py score`.
 ## Submission CSV
 
 Send one CSV per track: UTF-8 (a BOM is accepted), header `id,prediction`, one row per question. Text tasks use
-the item `id`; V1 uses the `rendering_id`. Quote answers that contain commas, quotes or line breaks (standard CSV).
+the item `id`; V1 uses the item `id` (`V1-AZ-001-B:tr`). Quote answers that contain commas, quotes or line breaks (standard CSV).
 If you use `evaluate.py run`, take the rows from the `predictions` field of each `<task>.json`.
 
 Check the file before you send it:
 
 ```bash
-python submission.py --csv team.csv --data sigturk2027-data/llm/validation
+python submission.py --csv team.csv --data metunlp/sigturk2027sharedtask --v1 metunlp/sigturk2027sharedtask
 ```
 
-The check reads only the questions; for V1 rows it reads the V1 questions from the Hugging Face dataset. A wrong header, a row without exactly two columns, a duplicate `id` or an `id`
-that is not a question rejects the file. Missing ids are reported; they count as wrong.
+The check reads only the questions, never the answers. A wrong header, a row without exactly two columns, a duplicate `id` or an `id`
+that is not a question rejects the file. Rows of Uyghur questions or of V1 photos of Uyghur culture (still in the
+Hugging Face files) are ignored and reported, not rejected. Missing ids are reported; they count as wrong.
 
 ## API baselines
 
@@ -205,7 +225,7 @@ organizers used it for the baseline scores. Decoding is greedy, with no tools an
 the reasoning level. It needs `OPENROUTER_API_KEY` or `METU_GEMINI_API_KEY`.
 
 ```bash
-python api_baseline.py --provider openrouter --model <model id> --data sigturk2027-data/llm/validation --out runs/<name>
+python api_baseline.py --provider openrouter --model <model id> --data metunlp/sigturk2027sharedtask --out runs/<name>
 ```
 
 ## Tests

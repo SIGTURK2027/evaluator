@@ -97,8 +97,36 @@ def test_v1_ids_outside_the_shared_task_are_not_questions(tmp_path):
     assert r["errors"] == [] and r["missing"] == {"V1": 0}
 
 
+def test_out_of_scope_ids_in_a_submission_are_ignored_not_rejected(tmp_path):
+    data = text_data(tmp_path, TEXT)
+    v1 = v1_public(tmp_path, ["V1-AZ-901-B:tr", "V1-AZ-901-B:ug", "V1-UG-901-B:tr"])
+    out = tmp_path / "out"
+    csv_path = write_csv(tmp_path, "id,prediction\nV1-AZ-901-B:tr,Testkent\nV1-UG-901-B:tr,x\nV1-AZ-901-B:ug,y\n")
+    r = submission.convert(csv_path, data, str(out), v1)
+    assert r["errors"] == [] and r["ignored"] == ["V1-AZ-901-B:ug", "V1-UG-901-B:tr"]
+    assert json.loads((out / "V1.json").read_text(encoding="utf-8"))["predictions"] == {"V1-AZ-901-B:tr": "Testkent"}
+    r = submission.convert(write_csv(tmp_path, "id,prediction\nV1-AZ-901-B:tr,a\nV1-XX-999-B:tr,b\n"), data, None, v1)
+    assert r["errors"] == ["unknown id: V1-XX-999-B:tr"]  # ids that are not in the data at all are still errors
+
+
 def test_check_only_writes_nothing(tmp_path):
     data = text_data(tmp_path, TEXT)
     r = submission.convert(write_csv(tmp_path, "id,prediction\nT1-a,Su\n"), data)
     assert r["errors"] == [] and r["answered"]["T1"] == 1
     assert sorted(os.listdir(tmp_path)) == ["team.csv", "text"]
+
+
+def test_hf_layout_ids(tmp_path):
+    (tmp_path / "hf" / "LLM").mkdir(parents=True)
+    (tmp_path / "hf" / "LLM" / "T1_validation.json").write_text(json.dumps({"task": "T1", "items": [
+        {"id": "DIRECT-0001", "language": "tr", "gold_answer": ["x"]},
+        {"id": "DIRECT-0002", "language": "ug", "gold_answer": ["x"]}]}), encoding="utf-8")
+    (tmp_path / "hf" / "VLM").mkdir()
+    (tmp_path / "hf" / "VLM" / "VLM_validation.json").write_text(json.dumps({"task": "VLM", "items": [
+        {"id": "V1-AZ-901-B:tr", "question_id": "V1-AZ-901-B", "photo_id": "V1-AZ-901", "language": "tr",
+         "format": "completion", "question": "q", "file_name": "images/x.jpg", "gold_answer": ["x"]}]}), encoding="utf-8")
+    data = str(tmp_path / "hf")
+    r = submission.convert(write_csv(tmp_path, "id,prediction\nDIRECT-0001,Su\nV1-AZ-901-B:tr,Testkent\nDIRECT-0002,x\nDIRECT-9999,y\n"),
+                           data, None, data)
+    assert r["errors"] == ["unknown id: DIRECT-9999"] and r["ignored"] == ["DIRECT-0002"]  # DIRECT-0002 is Uyghur
+    assert r["answered"] == {"T1": 1, "V1": 1} and r["missing"] == {"T1": 0, "V1": 0}

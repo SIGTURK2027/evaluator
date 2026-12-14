@@ -3,11 +3,12 @@
   python submission.py --csv team.csv --data <data> --out runs/team [--v1 <repo id or folder>] [--score]
 
 CSV: UTF-8 (a BOM is accepted), header `id,prediction`, one row per question. Text tasks: id = item id
-(DIRECT-0167); V1: id = rendering id (V1-AZ-001-B:tr). Answers that contain commas, quotes or line breaks must be
-quoted (standard CSV). The check needs only the questions, not the gold, so it runs on the public data too.
+(DIRECT-0167); V1: id = rendering id (V1-AZ-001-B:tr), the `id` field of VLM_validation.json. Answers that contain commas, quotes or line breaks must be
+quoted (standard CSV). The check reads only the questions, never the gold.
 
 Errors (nothing is written): wrong header, a row without exactly 2 columns, a duplicate id, an id that is not a
-question. Missing ids are reported and count as wrong when scored. A track the CSV takes part in (text = any T1–T4
+question. Rows whose id is in the data but outside the shared task (Uyghur questions, V1 photos of Uyghur
+culture) are ignored and reported, not rejected. Missing ids are reported and count as wrong when scored. A track the CSV takes part in (text = any T1–T4
 id, vision = any V1 id) gets a prediction file for each of its tasks.
 Writes <out>/<task>.json = {"model", "task", "predictions": {id: prediction}}; --score then runs evaluate.score
 (needs the gold).
@@ -25,17 +26,26 @@ HEADER = ["id", "prediction"]
 
 
 def question_ids(data_dir, v1_source=None):
-    """{id: task}: T1–T4 from <data_dir>/questions; V1 from metadata.jsonl when v1_source is given (no gold read)."""
+    """{id: task}: T1–T4 from data_dir; V1 from the V1 questions when v1_source is given (no gold read)."""
     ids = {}
     for task in ev.TEXT_TASKS:
-        path = os.path.join(data_dir, "questions", f"{task}.json")
-        if os.path.exists(path):
-            ids.update((it["id"], task) for it in ev._read_json(path)["items"] if it["language"] in ev.LANGUAGES)
+        if ev.question_file(data_dir, task):
+            ids.update((it["id"], task) for it in ev._text_items(data_dir, task))
     if v1_source:
-        with open(os.path.join(ev.v1_dir(v1_source), "metadata.jsonl"), encoding="utf-8") as f:
-            rows = [json.loads(line) for line in f if line.strip()]
-        ids.update((r["rendering_id"], "V1") for r in rows if r["language"] in ev.LANGUAGES
-                   and r["photo_id"].split("-")[1].lower() in ev.SOURCE_CULTURES)
+        ids.update((r["id"], "V1") for r in ev.v1_rows(v1_source)[0])
+    return ids
+
+
+def out_of_scope_ids(data_dir, v1_source=None):
+    """Ids that are in the data but outside the shared task (Uyghur questions, V1 photos of Uyghur culture).
+    A submission may contain them: they are ignored, not rejected."""
+    ids = set()
+    for task in ev.TEXT_TASKS:
+        path = ev.question_file(data_dir, task)
+        if path:
+            ids.update(it["id"] for it in ev._read_json(path)["items"] if it["language"] not in ev.LANGUAGES)
+    if v1_source:
+        ids |= ev.v1_rows(v1_source)[1]
     return ids
 
 
@@ -57,13 +67,16 @@ def read_submission(path):
 
 def convert(csv_path, data_dir, out_dir=None, v1_source=None, name=None):
     """Check the CSV; if it has no errors and out_dir is given, write the prediction files.
-    Returns {"errors": [...], "missing": {task: n}, "answered": {task: n}, "tasks": [...]}."""
+    Returns {"errors": [...], "ignored": [ids], "missing": {task: n}, "answered": {task: n}, "tasks": [...]}."""
     rows = read_submission(csv_path)
     wants_v1 = any(i.startswith("V1-") for i, _ in rows)
-    ids = question_ids(data_dir, (v1_source or ev.V1_SOURCE) if wants_v1 else None)
+    v1 = (v1_source or ev.V1_SOURCE) if wants_v1 else None
+    ids = question_ids(data_dir, v1)
     counts = Counter(i for i, _ in rows)
+    outside = out_of_scope_ids(data_dir, v1) if set(counts) - set(ids) else set()
+    ignored = sorted(i for i in counts if i in outside)
     errors = [f"duplicate id: {i} ({n} rows)" for i, n in sorted(counts.items()) if n > 1]
-    errors += [f"unknown id: {i}" for i in sorted(counts) if i not in ids]
+    errors += [f"unknown id: {i}" for i in sorted(counts) if i not in ids and i not in ignored]
     preds = {}
     for i, p in rows:
         if i in ids:
@@ -72,7 +85,7 @@ def convert(csv_path, data_dir, out_dir=None, v1_source=None, name=None):
     tasks = [t for t in ev.TEXT_TASKS + ev.VISION_TASKS if ("text" if t in ev.TEXT_TASKS else "vision") in tracks
              and t in set(ids.values())]
     task_ids = Counter(ids.values())
-    report = {"errors": errors, "tasks": tasks,
+    report = {"errors": errors, "tasks": tasks, "ignored": ignored,
               "answered": {t: len(preds.get(t, {})) for t in tasks},
               "missing": {t: task_ids[t] - len(preds.get(t, {})) for t in tasks}}
     if out_dir and not errors:
@@ -87,7 +100,7 @@ def convert(csv_path, data_dir, out_dir=None, v1_source=None, name=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", required=True, help="submission CSV (id,prediction)")
-    ap.add_argument("--data", required=True, help="text data folder with questions/T1–T4.json")
+    ap.add_argument("--data", required=True, help="T1–T4 data: Hugging Face dataset repo id or local folder")
     ap.add_argument("--out", default=None, help="write prediction files here (omit to only check the CSV)")
     ap.add_argument("--v1", default=None, help="V1 data: Hugging Face dataset repo id or local folder")
     ap.add_argument("--name", default=None, help="model name in the prediction files (default: CSV file name)")
@@ -100,6 +113,8 @@ def main():
         return 1
     for t in r["tasks"]:
         print(f"{t}: {r['answered'][t]} answered, {r['missing'][t]} missing (missing count as wrong)")
+    if r["ignored"]:
+        print(f"{len(r['ignored'])} rows ignored: their ids are outside the shared task (Uyghur), e.g. {r['ignored'][0]}")
     for e in r["errors"]:
         print(f"ERROR: {e}")
     if r["errors"]:
