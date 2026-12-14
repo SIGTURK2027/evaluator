@@ -469,18 +469,19 @@ ANSWER_CUE = re.compile(
 
 def extract_letter(response, options, lang):
     """Return the chosen letter (A–D) or None."""
-    r = clean_response(response).translate(CYR_TO_LAT)
+    raw = clean_response(response)
+    r = raw.translate(CYR_TO_LAT)  # a Cyrillic letter counts only where it stands alone (below)
     bare = re.sub(r"[\s\*\(\)\[\]\.:\"'`]", "", r)
     if len(bare) == 1 and bare.upper() in LETTERS:
         return bare.upper()
     m = ANSWER_CUE.search(r) or re.match(r"^\W*([A-D])(?:\W|$)", r)
     if m:
         return m.group(1).upper()
-    m = re.search(r"(?<![A-Za-z])([A-D])(?![A-Za-z])", r)
+    m = re.search(r"(?<![^\W\d_])([A-D])(?![^\W\d_])", r)  # not part of a word in any script ("Домбыра" is no D)
     if m:
         return m.group(1)
-    # fall back to option text
-    p = normalize(r, lang)
+    # fall back to option text (as written, without the Cyrillic -> Latin letter mapping)
+    p = normalize(raw, lang)
     norm_opts = [normalize(o, lang) for o in options]
     for i, o in enumerate(norm_opts):
         if o and p == o:
