@@ -154,6 +154,8 @@ an interrupted run.
 
 ## Scoring
 
+The full scoring rules, with formulas and a worked example, are in [`SCORING.md`](SCORING.md). In short:
+
 **Multiple choice: accuracy.** The scorer takes the option letter from the answer (`B`, `(B)`, `**B**`, `B) Cezve`,
 `Answer: B`, a Cyrillic `В`). If there is no letter, an answer that equals one option's text, or contains the
 text of exactly one option, selects that option.
