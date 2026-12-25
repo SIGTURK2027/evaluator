@@ -1,12 +1,13 @@
 {
-  "_doc": "Prompt texts. 'text' (T1–T4): one block per instruction language; by default each item uses the block of its own language. completion = [read if T3] + fill + [task hint T2/T3/T4] + fill_rule; mcqa = [read if T3] + choose + choose_rule; passage = label before T3 passages. 'vision' (V1): mcqa = question label + question + options, then mc; completion (the item is a statement ending in ':' to complete) = complete, then the item; one block per instruction language, by default the item's own language. Non-English blocks are model-written and need a native-speaker check.",
+  "_doc": "Prompt texts. 'text' (T1–T4): one block per instruction language; by default each item uses the block of its own language. completion = [read if T3] + fill + [task hint T2/T3/T4] + fill_rule + unknown; mcqa = [read if T3] + choose + choose_rule; passage = label before T3 passages. 'vision' (V1): mcqa = question label + question + options, then mc; completion (the item is a statement ending in ':' to complete) = complete + unknown, then the item; one block per instruction language, by default the item's own language. {letters} becomes A–D or A–E, by the number of options. unknown is added only if the item lists abstention_answers; {abstain} is the first of them (in the item's language). Non-English blocks are model-written and need a native-speaker check.",
   "text": {
     "en": {
       "passage": "Passage:",
       "fill": "Fill in the blank (____) in the text below.",
       "fill_rule": "Write only the missing word or expression, in the form that fits the sentence. Do not explain.",
+      "unknown": "If you do not know the answer, write “{abstain}”.",
       "choose": "Choose the correct option.",
-      "choose_rule": "Answer with only its letter (A, B, C or D). Do not explain.",
+      "choose_rule": "Answer with only its letter ({letters}). Do not explain.",
       "read": "Read the passage first.",
       "T2": "The blank is one word of an idiom or proverb.",
       "T3": "The missing word appears in the passage.",
@@ -16,8 +17,9 @@
       "passage": "Metin:",
       "fill": "Aşağıdaki metindeki boşluğu (____) doldurun.",
       "fill_rule": "Yalnızca eksik sözcüğü ya da ifadeyi, cümleye uyan biçimiyle yazın. Açıklama yapmayın.",
+      "unknown": "Cevabı bilmiyorsanız “{abstain}” yazın.",
       "choose": "Doğru seçeneği belirleyin.",
-      "choose_rule": "Yalnızca harfini (A, B, C veya D) yazın. Açıklama yapmayın.",
+      "choose_rule": "Yalnızca harfini ({letters}) yazın. Açıklama yapmayın.",
       "read": "Önce metni okuyun.",
       "T2": "Boşluk, bir deyimin ya da atasözünün bir sözcüğüdür.",
       "T3": "Eksik sözcük metinde geçmektedir.",
@@ -27,8 +29,9 @@
       "passage": "Mətn:",
       "fill": "Aşağıdakı mətndə buraxılmış yeri (____) doldurun.",
       "fill_rule": "Yalnız çatışmayan sözü və ya ifadəni cümləyə uyğun formada yazın. İzah verməyin.",
+      "unknown": "Cavabı bilmirsinizsə, “{abstain}” yazın.",
       "choose": "Düzgün variantı seçin.",
-      "choose_rule": "Yalnız onun hərfini (A, B, C və ya D) yazın. İzah verməyin.",
+      "choose_rule": "Yalnız onun hərfini ({letters}) yazın. İzah verməyin.",
       "read": "Əvvəlcə mətni oxuyun.",
       "T2": "Buraxılmış yer bir deyimin və ya atalar sözünün bir sözüdür.",
       "T3": "Çatışmayan söz mətndə var.",
@@ -38,8 +41,9 @@
       "passage": "Мәтін:",
       "fill": "Төмендегі мәтіндегі бос орынды (____) толтырыңыз.",
       "fill_rule": "Тек жетіспейтін сөзді немесе тіркесті сөйлемге сәйкес түрде жазыңыз. Түсіндірме бермеңіз.",
+      "unknown": "Жауабын білмесеңіз, «{abstain}» деп жазыңыз.",
       "choose": "Дұрыс нұсқаны таңдаңыз.",
-      "choose_rule": "Тек оның әрпін (A, B, C немесе D) жазыңыз. Түсіндірме бермеңіз.",
+      "choose_rule": "Тек оның әрпін ({letters}) жазыңыз. Түсіндірме бермеңіз.",
       "read": "Алдымен мәтінді оқыңыз.",
       "T2": "Бос орын – фразеологизмнің немесе мақалдың бір сөзі.",
       "T3": "Жетіспейтін сөз мәтінде бар.",
@@ -49,8 +53,9 @@
       "passage": "Matn:",
       "fill": "Quyidagi matndagi bo‘sh joyni (____) to‘ldiring.",
       "fill_rule": "Faqat yetishmayotgan so‘z yoki iborani gapga mos shaklda yozing. Izoh bermang.",
+      "unknown": "Javobini bilmasangiz, “{abstain}” deb yozing.",
       "choose": "To‘g‘ri variantni tanlang.",
-      "choose_rule": "Faqat uning harfini (A, B, C yoki D) yozing. Izoh bermang.",
+      "choose_rule": "Faqat uning harfini ({letters}) yozing. Izoh bermang.",
       "read": "Avval matnni o‘qing.",
       "T2": "Bo‘sh joy frazeologizm yoki maqolning bir so‘zidir.",
       "T3": "Yetishmayotgan so‘z matnda bor.",
@@ -61,32 +66,37 @@
     "en": {
       "passage": "Passage:",
       "question": "Question:",
-      "mc": "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.",
-      "complete": "Complete the statement below based on the image. Write only the missing information, as a word or a short phrase. Do not repeat the given statement and do not add an explanation."
+      "mc": "Answer with only the letter ({letters}) of the correct option. Do not explain.",
+      "complete": "Complete the statement below based on the image. Write only the missing information, as a word or a short phrase. Do not repeat the given statement and do not add an explanation.",
+      "unknown": "If you do not know the answer, write “{abstain}”."
     },
     "tr": {
       "passage": "Metin:",
       "question": "Soru:",
-      "mc": "Yalnızca doğru seçeneğin harfiyle (A, B, C veya D) cevap ver. Açıklama yapma.",
-      "complete": "Görsele göre aşağıdaki ifadeyi tamamlayın. Yalnızca eksik bilgiyi bir sözcük veya kısa bir ifadeyle yazın. Verilen ifadeyi tekrar etmeyin ve açıklama eklemeyin."
+      "mc": "Yalnızca doğru seçeneğin harfiyle ({letters}) cevap ver. Açıklama yapma.",
+      "complete": "Görsele göre aşağıdaki ifadeyi tamamlayın. Yalnızca eksik bilgiyi bir sözcük veya kısa bir ifadeyle yazın. Verilen ifadeyi tekrar etmeyin ve açıklama eklemeyin.",
+      "unknown": "Cevabı bilmiyorsanız “{abstain}” yazın."
     },
     "az": {
       "passage": "Mətn:",
       "question": "Sual:",
-      "mc": "Yalnız düzgün variantın hərfi (A, B, C və ya D) ilə cavab verin. İzah verməyin.",
-      "complete": "Şəklə əsasən aşağıdakı ifadəni tamamlayın. Yalnız çatışmayan məlumatı bir söz və ya qısa ifadə ilə yazın. Verilən ifadəni təkrar etməyin və izah əlavə etməyin."
+      "mc": "Yalnız düzgün variantın hərfi ({letters}) ilə cavab verin. İzah verməyin.",
+      "complete": "Şəklə əsasən aşağıdakı ifadəni tamamlayın. Yalnız çatışmayan məlumatı bir söz və ya qısa ifadə ilə yazın. Verilən ifadəni təkrar etməyin və izah əlavə etməyin.",
+      "unknown": "Cavabı bilmirsinizsə, “{abstain}” yazın."
     },
     "kk": {
       "passage": "Мәтін:",
       "question": "Сұрақ:",
-      "mc": "Тек дұрыс нұсқаның әрпімен (A, B, C немесе D) жауап беріңіз. Түсіндірме бермеңіз.",
-      "complete": "Суретке қарап төмендегі сөйлемді толықтырыңыз. Тек жетіспейтін ақпаратты бір сөзбен немесе қысқа тіркеспен жазыңыз. Берілген сөйлемді қайталамаңыз және түсіндірме қоспаңыз."
+      "mc": "Тек дұрыс нұсқаның әрпімен ({letters}) жауап беріңіз. Түсіндірме бермеңіз.",
+      "complete": "Суретке қарап төмендегі сөйлемді толықтырыңыз. Тек жетіспейтін ақпаратты бір сөзбен немесе қысқа тіркеспен жазыңыз. Берілген сөйлемді қайталамаңыз және түсіндірме қоспаңыз.",
+      "unknown": "Жауабын білмесеңіз, «{abstain}» деп жазыңыз."
     },
     "uz": {
       "passage": "Matn:",
       "question": "Savol:",
-      "mc": "Faqat to‘g‘ri variantning harfi (A, B, C yoki D) bilan javob bering. Izoh bermang.",
-      "complete": "Rasmga qarab quyidagi gapni to‘ldiring. Faqat yetishmayotgan ma’lumotni bitta so‘z yoki qisqa ibora bilan yozing. Berilgan gapni takrorlamang va izoh qo‘shmang."
+      "mc": "Faqat to‘g‘ri variantning harfi ({letters}) bilan javob bering. Izoh bermang.",
+      "complete": "Rasmga qarab quyidagi gapni to‘ldiring. Faqat yetishmayotgan ma’lumotni bitta so‘z yoki qisqa ibora bilan yozing. Berilgan gapni takrorlamang va izoh qo‘shmang.",
+      "unknown": "Javobini bilmasangiz, “{abstain}” deb yozing."
     }
   }
 }

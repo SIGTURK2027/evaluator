@@ -8,7 +8,7 @@ quoted (standard CSV). The check reads only the questions, never the gold.
 
 Errors (nothing is written): wrong header, a row without exactly 2 columns, a duplicate id, an id that is not a
 question. Rows whose id is in the data but outside the shared task (Uyghur questions, V1 photos of Uyghur
-culture) are ignored and reported, not rejected. Missing ids are reported and count as wrong when scored. A track the CSV takes part in (text = any T1–T4
+culture) are ignored and reported, not rejected. Missing ids are reported and score as an empty answer (0 points). A track the CSV takes part in (text = any T1–T4
 id, vision = any V1 id) gets a prediction file for each of its tasks.
 Writes <out>/<task>.json = {"model", "task", "predictions": {id: prediction}}; --score then runs evaluate.score
 (needs the gold).
@@ -112,7 +112,7 @@ def main():
         print(f"ERROR: {e}")
         return 1
     for t in r["tasks"]:
-        print(f"{t}: {r['answered'][t]} answered, {r['missing'][t]} missing (missing count as wrong)")
+        print(f"{t}: {r['answered'][t]} answered, {r['missing'][t]} missing (scored as empty answers)")
     if r["ignored"]:
         print(f"{len(r['ignored'])} rows ignored: their ids are outside the shared task (Uyghur), e.g. {r['ignored'][0]}")
     for e in r["errors"]:

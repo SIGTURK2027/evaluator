@@ -5,7 +5,8 @@ Data (--data for T1–T4, --v1 for V1: a Hugging Face dataset repo id or a local
   Hugging Face dataset metunlp/sigturk2027sharedtask (validation, answers included):
     LLM/T1_validation.json   T1–T4: {"task", "items": [...]}; each item has id, subtask, language, format
                              (mcqa | completion), question, options (mcqa), passage (T3), group (T4) and
-                             gold_answer (accepted answers; for mcqa the correct option text)
+                             gold_answer (accepted answers; for mcqa the correct option text) and
+                             abstention_answers (ways to say "I don't know" in the item's language)
     VLM/VLM_validation.json  V1: {"task": "VLM", "items": [...]}; id (V1-AZ-001-B:tr), question_id, photo_id,
                              language, format, question, options, file_name (relative to VLM/), gold_answer
     VLM/images/
@@ -30,7 +31,10 @@ Predictions: <out>/<task>.json = {"model", "task", "instruction_lang", "predicti
 `run` resumes from an existing file; predictions from any other stack can be scored the same way.
 
 Scoring
-  * mcqa        -> accuracy (letter extracted from the response)
+  Each answer is correct, wrong or an abstention; scoring.json gives the points (correct 1, abstention 0, wrong
+  -1/3, the last one set separately for mcqa and completion). Abstention = an "I don't know" answer
+  (abstention_answers of the item, or the mcqa option with that text), an empty answer or a missing prediction.
+  * mcqa        -> the letter extracted from the response; no readable letter in a non-empty answer = wrong
   * completion  -> exact match (all tasks, T1–T4 and V1). After normalization and removal of a leading
                    answer label ("Answer:", "Cevap ", ...), the response must equal an accepted answer.
                    ı and i are not folded; spelling variants belong in the accepted answers.
@@ -39,8 +43,8 @@ Aggregation (macro only)
   cell = mean item score in (subtask, language); subtask = mean of its language cells;
   task = mean of its subtask scores.
   T4 (cross-lingual) is scored by consistency only: a parallel question (same `group`) counts as
-  correct only if every language version is answered correctly; consistency is computed per subtask
-  and averaged over subtasks (macro). Per-language T4 accuracy is reported for information only.
+  correct only if every language version is answered correctly, and as 0 otherwise (no penalty); consistency is
+  computed per subtask and averaged over subtasks (macro). Per-language T4 item scores are reported for information only.
   Leaderboard: text track ranked by the Culture Score = mean(T1, T2); T3 and T4 (T4 = consistency) are reported
   separately. VLM puanı = mean of the vision tasks (V1).
   V1: subtasks MCQ and BLANK (by format), plus a breakdown by source culture,
@@ -57,6 +61,7 @@ import sys
 import time
 import unicodedata
 from collections import Counter, defaultdict
+from fractions import Fraction
 
 TASK_NAMES = {
     "T1": "Kültürel Bilgi ve Referanslar",
@@ -69,7 +74,7 @@ TEXT_TASKS = ["T1", "T2", "T3", "T4"]
 CULTURE_TASKS = ["T1", "T2"]   # text-track ranking (Culture Score); see the leaderboard page
 SEPARATE_TASKS = ["T3", "T4"]  # reported next to the Culture Score, not averaged into it
 VISION_TASKS = ["V1"]
-LETTERS = "ABCD"
+LETTERS = "ABCDE"  # 4 answer options, plus the "I don't know" option if the item has one
 LANGUAGES = ("tr", "az", "kk", "uz")  # shared-task languages; Uyghur (ug) was dropped on 2026-11-30
 SOURCE_CULTURES = LANGUAGES  # V1 photos are scored only if their source culture is one of these
 BREAKDOWNS = ["source_culture"]  # extra V1 item fields reported as macro scores
@@ -79,6 +84,11 @@ LABELS = {
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts.json"), encoding="utf-8") as _f:
     PROMPTS = json.load(_f)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scoring.json"), encoding="utf-8") as _f:
+    _points = json.load(_f)
+# points[format][outcome]; outcome = correct | abstain | wrong
+POINTS = {fmt: {"correct": float(Fraction(_points["correct"])), "abstain": float(Fraction(_points["abstain"])),
+                "wrong": float(Fraction(_points["wrong"][fmt]))} for fmt in ("mcqa", "completion")}
 ITEM_LANG = "item"  # instruction language = each item's own language (T1–T4 and V1)
 INSTRUCTION_LANGS = [ITEM_LANG] + sorted(PROMPTS["text"])
 
@@ -182,6 +192,15 @@ def gold_from_answers(item, answers):
 v1_gold = gold_from_answers  # older name
 
 
+def abstain_letter(item):
+    """Letter of the "I don't know" option of an MCQ, or None (older data has no such option)."""
+    phrases = {normalize(a, item["language"]) for a in item.get("abstention_answers") or []}
+    hits = [LETTERS[i] for i, o in enumerate(item["options"]) if normalize(o, item["language"]) in phrases]
+    if len(hits) > 1:
+        raise ValueError(f"{item['id']}: more than one \"I don't know\" option")
+    return hits[0] if hits else None
+
+
 def v1_rows(source=None):
     """Raw V1 rows in the shared-task languages and source cultures, each with its id under "id"."""
     path = v1_file(source)
@@ -208,10 +227,13 @@ def load_v1(source=None):
                 "language": r["language"], "group": r["question_id"], "photo_id": r["photo_id"],
                 "source_culture": r["photo_id"].split("-")[1].lower(), "image": r["file_name"],
                 "image_path": os.path.join(folder, r["file_name"]), "format": fmt, "question": r["question"]}
+        if r.get("abstention_answers"):
+            item["abstention_answers"] = r["abstention_answers"]
         if fmt == "mcqa":
-            if len(r["options"]) != 4 or len(set(r["options"])) != 4:
-                raise ValueError(f"{item['id']}: MCQ needs 4 distinct options")
             item["options"] = r["options"]
+            n = len(r["options"]) - (abstain_letter(item) is not None)
+            if n != 4 or len(set(r["options"])) != len(r["options"]):
+                raise ValueError(f"{item['id']}: MCQ needs 4 distinct options, plus at most one \"I don't know\" option")
         answers = golds.get(item["id"], r.get("gold_answer"))
         out[item["id"]] = (item, None if answers is None else gold_from_answers(item, answers))
     unknown = set(golds) - set(out) - skipped
@@ -262,6 +284,17 @@ def load_gold(data_dir, task):
     return {it["id"]: gold_from_answers(it, it["gold_answer"]) for it in _text_items(data_dir, task)}
 
 
+def _letters(item):
+    return f"A–{LETTERS[len(item['options']) - 1]}"
+
+
+def _unknown(item, prompts):
+    """The sentence that tells the model how to abstain on a completion item, in the item's language ([] if the
+    data does not list abstention answers)."""
+    phrases = item.get("abstention_answers")
+    return [prompts["unknown"].replace("{abstain}", phrases[0])] if phrases else []
+
+
 def build_prompt(item, instruction_lang=ITEM_LANG):
     """One user message. Text tasks (T1–T4): the instruction comes first and is built from prompts.json for
     the task and format, by default in the item's own language. V1: the vision prompt, also by default in the item's
@@ -272,9 +305,10 @@ def build_prompt(item, instruction_lang=ITEM_LANG):
     p = PROMPTS["text"][lang]
     read = [p["read"]] if item["task"] == "T3" else []
     if item["format"] == "mcqa":
-        ins = read + [p["choose"], p["choose_rule"]]
+        ins = read + [p["choose"], p["choose_rule"].replace("{letters}", _letters(item))]
     else:
-        ins = read + [p["fill"]] + ([p[item["task"]]] if item["task"] in p else []) + [p["fill_rule"]]
+        ins = read + [p["fill"]] + ([p[item["task"]]] if item["task"] in p else [])
+        ins += [p["fill_rule"]] + _unknown(item, p)
     parts = [" ".join(ins)]
     if item.get("passage"):
         parts.append(f"{p['passage']}\n{item['passage'].strip()}")
@@ -293,10 +327,10 @@ def _vision_prompt(item, instruction_lang):
     if item["format"] == "mcqa":
         q = f"{ins['question']} {item['question'].strip()}\n"
         q += "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
-        return "\n\n".join(passage + [q, ins["mc"]])
+        return "\n\n".join(passage + [q, ins["mc"].replace("{letters}", _letters(item))])
     # completion (and open): the item is a statement to complete ("Görseldeki yapının bulunduğu şehir:"), so the
     # instruction comes first and the item last, as in T1–T4
-    return "\n\n".join([ins["complete"]] + passage + [item["question"].strip()])
+    return "\n\n".join([" ".join([ins["complete"]] + _unknown(item, ins))] + passage + [item["question"].strip()])
 
 
 # --------------------------------------------------------------------------- models
@@ -531,23 +565,24 @@ def is_exact(response, golds, lang, question=None):
     return int(any(c in targets for c in answer_candidates(response, lang, question)))
 
 
-CYR_TO_LAT = str.maketrans({"А": "A", "В": "B", "С": "C", "Д": "D", "Ә": "A"})
-ANSWER_CUE = re.compile(
+CYR_TO_LAT = str.maketrans({"А": "A", "В": "B", "С": "C", "Д": "D", "Е": "E", "Ә": "A"})
+ANSWER_CUE = (
     r"(?:answer|cevap|yanıt|cavab|javob|жауап|жавап|jawab|جواب|الإجابة|option|şık|seçenek)"
-    r"\s*(?:is|:|：|-|=)?\s*\(?\**([A-D])\b", re.I)
+    r"\s*(?:is|:|：|-|=)?\s*\(?\**([A-%s])\b")
 
 
 def extract_letter(response, options, lang):
-    """Return the chosen letter (A–D) or None."""
+    """Return the chosen letter (A–D, or A–E with an "I don't know" option) or None."""
+    last = LETTERS[len(options) - 1]
     raw = clean_response(response)
     r = raw.translate(CYR_TO_LAT)  # a Cyrillic letter counts only where it stands alone (below)
     bare = re.sub(r"[\s\*\(\)\[\]\.:\"'`]", "", r)
-    if len(bare) == 1 and bare.upper() in LETTERS:
+    if len(bare) == 1 and bare.upper() in LETTERS[:len(options)]:
         return bare.upper()
-    m = ANSWER_CUE.search(r) or re.match(r"^\W*([A-D])(?:\W|$)", r)
+    m = re.search(ANSWER_CUE % last, r, re.I) or re.match(rf"^\W*([A-{last}])(?:\W|$)", r)
     if m:
         return m.group(1).upper()
-    m = re.search(r"(?<![^\W\d_])([A-D])(?![^\W\d_])", r)  # not part of a word in any script ("Домбыра" is no D)
+    m = re.search(rf"(?<![^\W\d_])([A-{last}])(?![^\W\d_])", r)  # not part of a word in any script ("Домбыра" is no D)
     if m:
         return m.group(1)
     # fall back to option text (as written, without the Cyrillic -> Latin letter mapping)
@@ -569,19 +604,35 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def is_abstention(item, response):
+    """True for an empty answer or one that equals an abstention answer of the item (after normalization and
+    removal of a leading answer label)."""
+    if not clean_response(response):
+        return True
+    phrases = {normalize(a, item["language"]) for a in item.get("abstention_answers") or []}
+    return any(c in phrases for c in answer_candidates(response, item["language"]))
+
+
 def score_item(item, gold, response):
-    """-> (extracted answer, 0/1 score or None if the item is not scored)"""
-    lang = item["language"]
-    if item["format"] == "mcqa":
+    """-> (extracted answer, points or None if the item is not scored, outcome: correct | abstain | wrong | None)"""
+    lang, fmt = item["language"], item["format"]
+    if fmt == "mcqa":
         pred = extract_letter(response, item["options"], lang)
-        return pred, int(pred == gold["answer"])
+        if pred == gold["answer"]:
+            outcome = "correct"
+        elif is_abstention(item, response) or (pred and pred == abstain_letter(item)):
+            outcome = "abstain"
+        else:
+            outcome = "wrong"
+        return pred, POINTS[fmt][outcome], outcome
     if gold.get("answers"):
         question = item.get("question") if item.get("task") in TEXT_TASKS else None  # V1: plain exact match
         cands = answer_candidates(response, lang, question)
         targets = {normalize(g, lang) for g in gold["answers"]}
         hit = next((c for c in cands if c in targets), None)
-        return (hit or (cands[0] if cands else "")), int(hit is not None)
-    return normalize(clean_response(response), lang), None
+        outcome = "correct" if hit is not None else "abstain" if is_abstention(item, response) else "wrong"
+        return (hit or (cands[0] if cands else "")), POINTS[fmt][outcome], outcome
+    return normalize(clean_response(response), lang), None, None
 
 
 def macro(rows):
@@ -610,11 +661,11 @@ def consistency(rows):
     -> (score, number of parallel questions, {subtask: score})"""
     groups = defaultdict(list)
     for r in rows:
-        groups[(r["subtask"], r["group"])].append(r["score"])
+        groups[(r["subtask"], r["group"])].append(r["outcome"] == "correct")
     by_sub = defaultdict(list)
-    for (sub, _), scores in groups.items():
-        if len(scores) > 1:
-            by_sub[sub].append(int(all(scores)))
+    for (sub, _), correct in groups.items():
+        if len(correct) > 1:
+            by_sub[sub].append(int(all(correct)))
     per_sub = {sub: mean(v) for sub, v in sorted(by_sub.items())}
     return mean(list(per_sub.values())), sum(len(v) for v in by_sub.values()), per_sub
 
@@ -625,7 +676,7 @@ def pct(x):
 
 def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predicted=False):
     """Score <pred_dir>/<task>.json against the gold answers of data_dir (V1: V1_SOURCE). Writes summary.json and items.csv.
-    Missing predictions count as wrong unless only_predicted=True (for --limit smoke tests)."""
+    Missing predictions count as abstentions unless only_predicted=True (for --limit smoke tests)."""
     tasks = tasks or [t for t in available_tasks(data_dir) if os.path.exists(os.path.join(pred_dir, f"{t}.json"))]
     rows, results, missing = [], {}, Counter()
     for task in tasks:
@@ -643,12 +694,12 @@ def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predi
                 missing[task] += 1
                 if only_predicted:
                     continue
-            extracted, sc = score_item(it, gold[it["id"]], resp or "")
+            extracted, sc, outcome = score_item(it, gold[it["id"]], resp or "")
             task_rows.append({"id": it["id"], "task": task, "subtask": it["subtask"], "language": it["language"],
                               "format": it["format"], "group": it.get("group", it["id"]),
                               **{f: it[f] for f in BREAKDOWNS if f in it},
                               "gold": gold[it["id"]].get("answer") or " | ".join(gold[it["id"]].get("answers") or []),
-                              "response": resp, "extracted": extracted, "score": sc})
+                              "response": resp, "extracted": extracted, "outcome": outcome, "score": sc})
         scored = [r for r in task_rows if r["score"] is not None]
         res = macro(scored)
         for fmt in ("mcqa", "completion"):
@@ -660,9 +711,10 @@ def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predi
         res["breakdowns"] = {f: {v: macro([r for r in scored if r.get(f) == v])["score"]
                                  for v in sorted({r[f] for r in scored if f in r})}
                              for f in BREAKDOWNS if any(f in r for r in scored)}
+        res["outcomes"] = {o: sum(r["outcome"] == o for r in scored) for o in ("correct", "abstain", "wrong")}
         res["consistency"], res["parallel_items"], res["consistency_by_subtask"] = consistency(scored)
-        if task == "T4":  # T4 is scored by consistency only; accuracy stays as information
-            res["accuracy"], res["score"] = res["score"], res["consistency"]
+        if task == "T4":  # T4 is scored by consistency only; the item score stays as information
+            res["item_score"], res["score"] = res["score"], res["consistency"]
         if no_group:
             res["items_without_group"] = no_group
         res["model"] = model_id
@@ -672,7 +724,7 @@ def score(data_dir, pred_dir, tasks=None, out_dir=None, verbose=True, only_predi
     t = {k: results[k]["score"] for k in TEXT_TASKS if k in results}
     v = {k: results[k]["score"] for k in VISION_TASKS if k in results}
     summary = {"aggregation": "macro: (subtask, language) cells -> subtasks -> task; T4 = consistency",
-               "tasks": results, "missing_predictions": dict(missing), "only_predicted": only_predicted}
+               "points": POINTS, "tasks": results, "missing_predictions": dict(missing), "only_predicted": only_predicted}
     culture = {k: t[k] for k in CULTURE_TASKS if k in t}
     if culture:  # text-track ranking score: Culture Score = mean(T1, T2); T3 and T4 are reported separately
         summary["culture_score"], summary["culture_tasks"] = mean(list(culture.values())), sorted(culture)
@@ -700,14 +752,15 @@ def print_report(summary):
         langs = sorted(g["languages"])
         print(f"\n{task} {TASK_NAMES.get(task, '')}   [{g['model']}]")
         print(f"  {'':9}" + " ".join(f"{l:>6}" for l in langs) + "   MACRO"
-              + ("   (doğruluk, bilgi amaçlı)" if task == "T4" else ""))
+              + ("   (soru puanı, bilgi amaçlı)" if task == "T4" else ""))
         for s, v in g["subtasks"].items():
             cells = " ".join(pct(v["languages"].get(l, {}).get("score")) for l in langs)
             print(f"  {s:9}{cells}  {pct(v['score'])}   {g.get('subtask_names', {}).get(s, '')}")
         for s in g["unscored_subtasks"]:
             print(f"  {s:9}puanlanmadı (LLM judge gerekli)")
         print(f"  {'dil ort.':9}" + " ".join(pct(g["languages"][l]) for l in langs)
-              + f"  {pct(g.get('accuracy', g['score']))}   (ÇS {pct(g['mcqa_score'])}, BD {pct(g['completion_score'])})")
+              + f"  {pct(g.get('item_score', g['score']))}   (ÇS {pct(g['mcqa_score'])}, BD {pct(g['completion_score'])})")
+        print("  cevaplar: {correct} doğru, {abstain} bilmiyorum/boş, {wrong} yanlış".format(**g["outcomes"]))
         if g.get("parallel_items"):
             subs = ", ".join(f"{s} {pct(x).strip()}" for s, x in g["consistency_by_subtask"].items())
             label = "T4 PUANI = tutarlılık" if task == "T4" else "diller arası tutarlılık (bilgi amaçlı)"
@@ -727,7 +780,7 @@ def print_report(summary):
         print(f"  VLM puanı = V1:                       {pct(summary['vlm_puani'])}")
     if summary["missing_predictions"]:
         print(f"Eksik tahmin: {summary['missing_predictions']}"
-              + ("  (puanlamaya alınmadı)" if summary.get("only_predicted") else "  (0 puan sayıldı)"))
+              + ("  (puanlamaya alınmadı)" if summary.get("only_predicted") else "  (boş cevap sayıldı)"))
 
 
 # --------------------------------------------------------------------------- cli

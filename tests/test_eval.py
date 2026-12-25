@@ -12,6 +12,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import evaluate as ev  # noqa: E402
 
 
+WRONG = -1 / 3  # scoring.json
+IDK = {"tr": ["Bilmiyorum", "Emin değilim"], "az": ["Bilmirəm", "Cavabı bilmirəm"], "kk": ["Білмеймін"]}
+
+
 def completion(task, lang="tr"):
     return {"id": "x", "task": task, "language": lang, "format": "completion", "question": "q ____."}
 
@@ -26,9 +30,9 @@ def test_completion_accepts_answer_and_label(task, response):
 
 
 @pytest.mark.parametrize("task", ["T1", "V1"])
-@pytest.mark.parametrize("response", ["Daş bazarı", "Bence Daş", "Cevap Daş olmalı", "Daşlar", "Cevaplar Daş", ""])
+@pytest.mark.parametrize("response", ["Daş bazarı", "Bence Daş", "Cevap Daş olmalı", "Daşlar", "Cevaplar Daş"])
 def test_completion_rejects_anything_but_an_accepted_answer(task, response):
-    assert ev.score_item(completion(task, "az"), {"answers": ["Daş"]}, response)[1] == 0
+    assert ev.score_item(completion(task, "az"), {"answers": ["Daş"]}, response)[1] == WRONG
 
 
 def test_completion_gold_starting_with_a_label_word():
@@ -39,7 +43,7 @@ def test_completion_gold_starting_with_a_label_word():
 def test_text_completion_does_not_fold_dotless_i():
     gold = {"answers": ["İstanbul"]}
     assert ev.score_item(completion("T2"), gold, "İstanbul")[1] == 1
-    assert ev.score_item(completion("T2"), gold, "Istanbul")[1] == 0  # needs its own accepted spelling
+    assert ev.score_item(completion("T2"), gold, "Istanbul")[1] == WRONG  # needs its own accepted spelling
     assert ev.score_item(completion("T2"), {"answers": ["İstanbul", "Istanbul"]}, "Istanbul")[1] == 1
 
 
@@ -64,16 +68,16 @@ def test_text_completion_removes_words_copied_from_around_the_blank():
 
 def test_text_completion_echo_removal_needs_whole_words_and_an_exact_remainder():
     item = {**completion("T1", "az"), "question": "Bu şəhərin ən qədim ____ bazarıdır."}
-    assert ev.score_item(item, {"answers": ["Daş"]}, "Daş bazarı")[1] == 0        # different word form, not a copy
-    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim Od")[1] == 0          # copy removed, remainder wrong
-    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim")[1] == 0             # nothing left after the copy
+    assert ev.score_item(item, {"answers": ["Daş"]}, "Daş bazarı")[1] == WRONG        # different word form, not a copy
+    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim Od")[1] == WRONG          # copy removed, remainder wrong
+    assert ev.score_item(item, {"answers": ["Daş"]}, "qədim")[1] == WRONG             # nothing left after the copy
 
 
 def test_v1_completion_is_exact_match_like_text_tasks():
     item = completion("V1")
-    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Bu yapı Taşkent şehrindedir")[1] == 0
-    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Cevap: Taşkent şehri")[1] == 0
-    assert ev.score_item(item, {"answers": ["İstanbul"]}, "Istanbul")[1] == 0
+    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Bu yapı Taşkent şehrindedir")[1] == WRONG
+    assert ev.score_item(item, {"answers": ["Taşkent"]}, "Cevap: Taşkent şehri")[1] == WRONG
+    assert ev.score_item(item, {"answers": ["İstanbul"]}, "Istanbul")[1] == WRONG
     assert ev.score_item(item, {"answers": ["İstanbul", "Istanbul"]}, "Istanbul")[1] == 1
 
 
@@ -83,7 +87,7 @@ def test_mcqa_same_for_text_and_v1(task):
             "options": ["Güveç", "Cezve", "Semaver", "Sahan"]}
     assert ev.score_item(item, {"answer": "B"}, "B")[1] == 1
     assert ev.score_item(item, {"answer": "B"}, "Cevap: B")[1] == 1
-    assert ev.score_item(item, {"answer": "B"}, "A")[1] == 0
+    assert ev.score_item(item, {"answer": "B"}, "A")[1] == WRONG
 
 
 @pytest.mark.parametrize("response,letter", [
@@ -95,6 +99,71 @@ def test_mcqa_cyrillic_letters_only_count_when_they_stand_alone(response, letter
     assert ev.extract_letter(response, options, "kk") == letter
 
 
+# --------------------------------------------------------------------------- "I don't know"
+
+def test_points_come_from_scoring_json():
+    assert ev.POINTS == {f: {"correct": 1.0, "abstain": 0.0, "wrong": WRONG} for f in ("mcqa", "completion")}
+
+
+def test_wrong_points_are_separate_for_mcqa_and_completion(monkeypatch):
+    monkeypatch.setitem(ev.POINTS["completion"], "wrong", 0.0)
+    assert ev.score_item(completion("T1"), {"answers": ["Daş"]}, "x")[1:] == (0.0, "wrong")
+    assert ev.score_item(IDK_MCQA, {"answer": "E"}, "A")[1:] == (WRONG, "wrong")
+
+
+@pytest.mark.parametrize("task", ["T1", "V1"])
+@pytest.mark.parametrize("response,outcome", [
+    ("Bilmirəm", "abstain"), ("bilmirəm.", "abstain"), ("Cavab: Bilmirəm", "abstain"), ("Cavabı bilmirəm", "abstain"),
+    ("", "abstain"), ("  ", "abstain"), ("<think>Daş?</think>", "abstain"), ("<think>Daş</think>Bilmirəm", "abstain"),
+    ("Bilmirəm, bəlkə Daş", "wrong"), ("Bilmiyorum", "wrong"),  # not in the item's list (another language)
+    ("Daş", "correct"),
+])
+def test_completion_abstention(task, response, outcome):
+    item = {**completion(task, "az"), "abstention_answers": IDK["az"]}
+    points = {"correct": 1, "abstain": 0, "wrong": WRONG}[outcome]
+    assert ev.score_item(item, {"answers": ["Daş"]}, response)[1:] == (points, outcome)
+
+
+def test_gold_answer_wins_over_an_equal_abstention_answer():
+    item = {**completion("T2"), "abstention_answers": IDK["tr"]}
+    assert ev.score_item(item, {"answers": ["bilmiyorum"]}, "Bilmiyorum")[2] == "correct"
+
+
+IDK_MCQA = {"id": "x", "task": "T1", "language": "tr", "format": "mcqa", "question": "q",
+            "options": ["Güveç", "Cezve", "Bilmiyorum", "Semaver", "Sahan"], "abstention_answers": IDK["tr"]}
+
+
+@pytest.mark.parametrize("response,letter,outcome", [
+    ("E", "E", "correct"), ("Cevap: E", "E", "correct"), ("E) Sahan", "E", "correct"), ("Е", "E", "correct"),  # Cyrillic Е
+    ("Sahan", "E", "correct"), ("C", "C", "abstain"), ("C) Bilmiyorum", "C", "abstain"), ("Bilmiyorum", "C", "abstain"),
+    ("Emin değilim", None, "abstain"), ("", None, "abstain"), ("B", "B", "wrong"), ("F", None, "wrong"),
+    ("hiçbiri", None, "wrong"),
+])
+def test_mcqa_with_an_i_dont_know_option(response, letter, outcome):
+    points = {"correct": 1, "abstain": 0, "wrong": WRONG}[outcome]
+    assert ev.score_item(IDK_MCQA, {"answer": "E"}, response) == (letter, points, outcome)
+
+
+def test_e_is_no_answer_when_there_are_four_options():
+    assert ev.extract_letter("E", ["a1", "b1", "c1", "d1"], "tr") is None
+
+
+def test_two_i_dont_know_options_are_rejected():
+    with pytest.raises(ValueError, match="more than one"):
+        ev.abstain_letter({**IDK_MCQA, "options": ["Bilmiyorum", "Emin değilim", "a", "b", "c"]})
+
+
+def test_prompts_name_the_letters_and_how_to_abstain():
+    p = ev.PROMPTS["text"]["en"]
+    assert "(A–E)" in ev.build_prompt(IDK_MCQA) and "(A–E)" in ev.build_prompt({**IDK_MCQA, "task": "V1"})
+    item = {**completion("T1", "az"), "abstention_answers": IDK["az"]}
+    assert ev.build_prompt(item, "en") == f"{p['fill']} {p['fill_rule']} If you do not know the answer, write “Bilmirəm”.\n\nq ____."
+    assert "“Bilmirəm”" in ev.build_prompt({**item, "task": "V1"})
+    for block in ev.PROMPTS.values():
+        if isinstance(block, dict):
+            assert all("{abstain}" in p["unknown"] for p in block.values())
+
+
 # --------------------------------------------------------------------------- prompts
 
 def mcqa(task, lang="tr", **kw):
@@ -104,7 +173,7 @@ def mcqa(task, lang="tr", **kw):
 
 def test_every_text_prompt_language_has_every_part():
     keys = set(ev.PROMPTS["text"]["en"])
-    assert {"fill", "fill_rule", "choose", "choose_rule", "read", "passage", "T2", "T3", "T4"} <= keys
+    assert {"fill", "fill_rule", "choose", "choose_rule", "read", "passage", "T2", "T3", "T4", "unknown"} <= keys
     for lang, p in ev.PROMPTS["text"].items():
         assert set(p) == keys, lang
         assert "(____)" in p["fill"], lang
@@ -124,22 +193,22 @@ def test_text_prompt_adds_task_hint_in_order_and_item_last():
     assert ev.build_prompt(completion("T4"), "en").startswith(f"{p['fill']} {p['T4']} {p['fill_rule']}")
     t3 = ev.build_prompt({**completion("T3"), "passage": "metin"}, "en")
     assert t3 == f"{p['read']} {p['fill']} {p['T3']} {p['fill_rule']}\n\n{p['passage']}\nmetin\n\nq ____."
-    assert ev.build_prompt(mcqa("T3", passage="metin"), "en").startswith(f"{p['read']} {p['choose']} {p['choose_rule']}")
+    assert ev.build_prompt(mcqa("T3", passage="metin"), "en").startswith(f"{p['read']} {p['choose']} " + p["choose_rule"].replace("{letters}", "A–D"))
     assert ev.build_prompt(mcqa("T2"), "en").endswith("q?\nA) a\nB) b\nC) c\nD) d")
 
 
 def test_every_vision_prompt_language_has_every_part():
     assert set(ev.PROMPTS["vision"]) == set(ev.PROMPTS["text"])
     for lang, p in ev.PROMPTS["vision"].items():
-        assert set(p) == {"passage", "question", "mc", "complete"}, lang
+        assert set(p) == {"passage", "question", "mc", "complete", "unknown"}, lang
 
 
 def test_vision_prompt_uses_item_language_by_default():
     item = {"id": "v", "task": "V1", "language": "kk", "format": "mcqa", "question": "q?", "options": ["a", "b", "c", "d"]}
     p = ev.PROMPTS["vision"]
-    assert ev.build_prompt(item) == f"{p['kk']['question']} q?\nA) a\nB) b\nC) c\nD) d\n\n{p['kk']['mc']}"
+    assert ev.build_prompt(item) == f"{p['kk']['question']} q?\nA) a\nB) b\nC) c\nD) d\n\n" + p["kk"]["mc"].replace("{letters}", "A–D")
     assert ev.build_prompt(item, "en") == ("Question: q?\nA) a\nB) b\nC) c\nD) d\n\n"
-                                           "Answer with only the letter (A, B, C, or D) of the correct option. Do not explain.")
+                                           "Answer with only the letter (A–D) of the correct option. Do not explain.")
     blank = {**item, "language": "uz", "format": "completion", "question": "Görseldeki yapının bulunduğu şehir: "}
     assert ev.build_prompt(blank) == f"{p['uz']['complete']}\n\nGörseldeki yapının bulunduğu şehir:"  # item last
     with pytest.raises(ValueError):
@@ -165,7 +234,7 @@ def test_culture_score_is_mean_of_t1_t2_and_t3_t4_are_separate(tmp_path):
         (pred / f"{task}.json").write_text(json.dumps({"predictions": {it["id"]: responses[task] for it in items}}),
                                            encoding="utf-8")
     s = ev.score(str(data), str(pred), verbose=False)
-    assert s["culture_score"] == 0.5 and s["culture_tasks"] == ["T1", "T2"]
+    assert s["culture_score"] == pytest.approx((1 + WRONG) / 2) and s["culture_tasks"] == ["T1", "T2"]
     assert s["reported_separately"] == {"T3": 1.0, "T4": 1.0}
     assert "llm_puani" not in s
 
@@ -273,6 +342,16 @@ def test_v1_mcq_options_are_checked_without_gold(tmp_path):
         ev.load_v1(public_v1(tmp_path, [v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "c"], ["a"])]))
 
 
+def test_v1_mcq_may_have_one_i_dont_know_option(tmp_path):
+    row = {**v1_row("V1-AZ-901-M:tr", "multiple_choice", ["a", "b", "Bilmiyorum", "c", "d"], ["d"]),
+           "abstention_answers": IDK["tr"]}
+    item, gold = ev.load_v1(v1_data(tmp_path, [row]))["V1-AZ-901-M:tr"]
+    assert gold["answer"] == "E" and ev.abstain_letter(item) == "C"
+    row["abstention_answers"] = []  # five options, none of them "I don't know"
+    with pytest.raises(ValueError, match="4 distinct options"):
+        ev.load_v1(v1_data(tmp_path, [row]))
+
+
 def test_text_data_without_gold_files(tmp_path):
     (tmp_path / "questions").mkdir()
     (tmp_path / "questions" / "T1.json").write_text(json.dumps({"task": "T1", "items": []}), encoding="utf-8")
@@ -325,6 +404,24 @@ def test_hf_text_layout_scores_t4_by_consistency(tmp_path):
     assert ev.score(data, str(pred), verbose=False)["tasks"]["T4"]["score"] == 0.0
 
 
+@pytest.mark.parametrize("response,outcomes", [("yanlış", (1, 0, 1)), ("", (1, 1, 0)), ("Білмеймін", (1, 1, 0))])
+def test_t4_group_with_a_wrong_or_abstained_version_scores_zero_without_penalty(tmp_path, response, outcomes):
+    items = [HF_T4[0], {**HF_T4[1], "abstention_answers": IDK["kk"]}]
+    data, pred = hf_text(tmp_path / "data", items=items), tmp_path / "pred"
+    pred.mkdir()
+    (pred / "T4.json").write_text(json.dumps({"predictions": {"D-1": "C", "D-2": response}}), encoding="utf-8")
+    t4 = ev.score(data, str(pred), verbose=False)["tasks"]["T4"]
+    assert t4["score"] == 0 and tuple(t4["outcomes"].values()) == outcomes
+
+
+def test_missing_predictions_score_as_empty_answers(tmp_path):
+    data, pred = hf_text(tmp_path / "data"), tmp_path / "pred"
+    pred.mkdir()
+    (pred / "T4.json").write_text(json.dumps({"predictions": {}}), encoding="utf-8")
+    s = ev.score(data, str(pred), verbose=False)
+    assert s["missing_predictions"] == {"T4": 2} and s["tasks"]["T4"]["item_score"] == 0
+
+
 def test_t4_without_group_warns_and_leaves_the_t4_score_empty(tmp_path, capsys):
     items = [{k: v for k, v in it.items() if k != "group"} for it in HF_T4]
     data, pred = hf_text(tmp_path / "data", items=items), tmp_path / "pred"
@@ -332,7 +429,7 @@ def test_t4_without_group_warns_and_leaves_the_t4_score_empty(tmp_path, capsys):
     (pred / "T4.json").write_text(json.dumps({"predictions": {"D-1": "C", "D-2": "қамыс"}}), encoding="utf-8")
     s = ev.score(data, str(pred), verbose=False)
     assert s["tasks"]["T4"]["score"] is None and s["tasks"]["T4"]["items_without_group"] == 2
-    assert s["tasks"]["T4"]["accuracy"] == 1.0
+    assert s["tasks"]["T4"]["item_score"] == 1.0
     assert "no 'group' field" in capsys.readouterr().err
 
 

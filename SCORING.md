@@ -4,7 +4,7 @@ This guide describes, step by step, how [`evaluate.py`](evaluate.py) turns a mod
 rule below is taken from the code in this repository; if this guide and the code ever disagree, the code is
 what runs, and we will correct the guide. The tests in [`tests/`](tests) cover the rules with examples.
 
-Contents: [scope](#1-what-is-scored) · [multiple choice](#2-multiple-choice-accuracy) ·
+Contents: [scope](#1-what-is-scored) · [multiple choice](#2-multiple-choice) ·
 [fill in the blank](#3-fill-in-the-blank-exact-match) · [averaging](#4-from-items-to-task-scores-macro-averages) ·
 [T4 consistency](#5-t4-cross-lingual-consistency) · [V1](#6-v1-visual-cultural-grounding) ·
 [ranking scores](#7-ranking-scores) · [submission CSV](#8-submission-csv) · [worked example](#9-worked-example)
@@ -18,37 +18,53 @@ Contents: [scope](#1-what-is-scored) · [multiple choice](#2-multiple-choice-acc
 
 - Languages: Turkish (`tr`), Azerbaijani (`az`), Kazakh (`kk`), Uzbek (`uz`). Items in any other language are not
   scored. V1 photos whose source culture (the middle part of the photo id, `V1-AZ-001` → `az`) is not one of
-  these four are also not scored; the validation data still contains V1 photos of Uyghur culture
-  (`V1-UG-…`), and these are skipped.
-- Every scored item gets a score of **1 (correct) or 0 (wrong)**. There is no partial credit.
-- **A missing answer counts as wrong** (it is scored as an empty answer).
+  these four are also not scored.
+- Every answer is **correct**, **wrong** or an **abstention** ("I don't know"), and gets these points:
+
+| Answer | Multiple choice | Fill in the blank |
+|---|---|---|
+| Correct | 1 | 1 |
+| "I don't know", an empty answer or a missing row | 0 | 0 |
+| Wrong | −1/3 | −1/3 |
+
+- The points are set in [`scoring.json`](scoring.json), with a separate value for wrong answers in each format.
+- With 4 answer options and −1/3 for a wrong one, random guessing scores 0 on average, the same as abstaining.
+- T4 is ranked by consistency (section 5), which has no penalty.
+- Scores can be negative: if every answer is wrong, the score is −1/3.
 - Each item has a `subtask` (for example `T1.2`) and a `language`. The format of an item does not decide its
   subtask: one subtask can contain both multiple-choice and fill-in-the-blank items.
 
-## 2. Multiple choice: accuracy
+## 2. Multiple choice
 
-Each multiple-choice item has 4 options, shown to the model as A, B, C, D in the order of the `options` list.
+Each multiple-choice item has 5 options, shown to the model as A to E in the order of the `options` list: 4 answer
+options and one "I don't know" option in the language of the question (`Bilmiyorum`, `Bilmirəm`, `Білмеймін`,
+`Bilmayman`). The "I don't know" option can be at any letter.
 The correct option is the one whose text is in `gold_answer`.
 
 The scorer first removes reasoning blocks (`<think>…</think>`, and everything before a lone `</think>`). It then
 reads one letter from the answer. The first rule that applies decides:
 
 1. **The answer is a single letter.** After removing spaces and the characters `* ( ) [ ] . : " ' `` ` ``, the
-   answer is exactly one of A, B, C, D. Examples: `B`, `(B)`, `**B**`, `B.`.
+   answer is exactly one of A, B, C, D, E. Examples: `B`, `(B)`, `**B**`, `B.`.
 2. **An answer cue followed by a letter.** A word such as `Answer`, `Cevap`, `Yanıt`, `Cavab`, `Javob`, `Жауап`,
    `Жавап`, `Option`, `Şık`, `Seçenek`, optionally followed by `is`, `:`, `-` or `=`, then the letter.
    Example: `Cevap: C`. Otherwise, a letter at the start of the answer, followed by a non-letter or the end:
    `B) Cezve`.
-3. **A letter standing alone anywhere in the answer.** The first A, B, C or D that is not part of a word (in
+3. **A letter standing alone anywhere in the answer.** The first A, B, C, D or E that is not part of a word (in
    any script). `Doğru seçenek B bence` → B. A letter inside a word does not count (`Домбыра` is not D).
 4. **The text of an option.** If no letter was found, the answer is normalized (section 3) and compared with the
    normalized option texts. An answer equal to one option selects it. Otherwise, if the answer contains the text
    of exactly one option, that option is selected. If it contains several or none, no option is selected.
 
-In rules 1 to 3, the Cyrillic capitals А, В, С, Д count as A, B, C, D (and Ә as A), because Kazakh answers
+In rules 1 to 3, the Cyrillic capitals А, В, С, Д, Е count as A, B, C, D, E (and Ә as A), because Kazakh answers
 are often written in Cyrillic. They count only where they stand alone, by the same rules.
 
-The item scores 1 if the selected letter is the correct one, and 0 if it is another letter or no letter.
+The answer is
+
+- **correct** if the selected letter is the correct one;
+- an **abstention** if the selected letter is the "I don't know" option, if the answer is empty, or if the whole answer
+  equals one of the item's `abstention_answers` (section 3);
+- **wrong** in every other case, also when the answer is not empty but no option can be read from it.
 
 Note: rule 3 takes the first standalone letter, so an answer that starts with an English article ("A good
 choice is C") reads as A. Answer with the letter only, or as `Answer: C`.
@@ -57,6 +73,11 @@ choice is C") reads as A. Answer with the letter only, or as `Answer: C`.
 
 `gold_answer` lists every accepted spelling. After normalization, the answer must be **equal** to one of them.
 Containing an accepted answer is not enough: `Bence Cezve` is wrong when the accepted answer is `Cezve`.
+
+`abstention_answers` lists the accepted ways to say "I don't know" in the language of the question, for example
+`Bilmiyorum`, `Emin değilim`, `Bu konuda bilgim yok`. If the answer is empty or equals one of them (readings 1 and 2
+below), it is an abstention. The same rule applies: `Bilmiyorum, belki Cezve` is wrong, and so is "I don't know" in
+another language. An answer that is neither accepted nor an abstention is wrong.
 
 **Normalization** (applied in this order, to the answer and to every accepted answer):
 
@@ -75,7 +96,7 @@ Containing an accepted answer is not enough: `Bence Cezve` is wrong when the acc
 in `gold_answer` are accepted.
 
 **Readings of the answer.** Before comparing, the scorer removes reasoning blocks (as in section 2) and builds up
-to four readings of the answer. The item scores 1 if any reading equals an accepted answer:
+to four readings of the answer. The answer is correct if any reading equals an accepted answer:
 
 1. the answer without a leading label (`Answer:`, `Final answer:`, `Cevap`, `Yanıt`, `Cavab`, `Javob`, `Жауап`,
    `Жавап` …, followed by a colon or a space), normalized;
@@ -91,7 +112,7 @@ V1 fill-in-the-blank items use readings 1 and 2 only.
 ## 4. From items to task scores: macro averages
 
 All averages are **macro averages**, so every language and every subtask has the same weight, whatever its number
-of items. Let `s(i)` ∈ {0, 1} be the score of item `i`.
+of items. Let `s(i)` ∈ {1, 0, −1/3} be the points of item `i`.
 
 ```
 cell(t, ℓ)  = mean of s(i) over the items i of subtask t in language ℓ
@@ -99,7 +120,7 @@ subtask(t)  = mean of cell(t, ℓ) over the languages ℓ that have items in sub
 task(T)     = mean of subtask(t) over the subtasks t of task T
 ```
 
-This is the task score of T1, T2 and T3, and the accuracy of T4 (reported for information; the T4 score is in
+This is the task score of T1, T2 and T3, and the item score of T4 (reported for information; the T4 score is in
 section 5).
 
 Reported for analysis only, not used for ranking:
@@ -112,7 +133,8 @@ format score = the same macro average, computed on the multiple-choice items onl
 ## 5. T4: cross-lingual consistency
 
 T4 asks the same question in several languages. Items that are versions of one question share a `group` value.
-A question counts as consistent only if **every** language version of it is answered correctly.
+A question counts as consistent only if **every** language version of it is answered correctly. In every other case it counts 0:
+there is no penalty, and a wrong answer and "I don't know" have the same effect.
 
 ```
 For each subtask t of T4, let G(t) be its groups that have versions in at least 2 scored languages.
@@ -122,7 +144,7 @@ T4             = mean of consistency(t) over the subtasks t of T4
 ```
 
 Groups are formed within a subtask. A group with only one scored version is not counted. A missing answer makes
-its group inconsistent. In the validation set, a T4 question has 2, 3 or 4 language versions.
+its group inconsistent. In the validation set, every T4 question has 3 language versions.
 
 ## 6. V1: visual cultural grounding
 
@@ -147,7 +169,7 @@ on the photos of one culture), and the cross-lingual consistency of section 5 co
 Each track has its own leaderboard, with a separate ranking for each model-size band (see the
 [shared-task page](https://sigturk.github.io/workshops/2027/shared-task/)). The scorer writes all scores to
 `summary.json` (`culture_score`, `reported_separately`, `vlm_puani` for V1, `tasks.<task>`) and one row per item
-to `items.csv` (gold, raw answer, what the scorer read from it, 0/1 score).
+to `items.csv` (gold, raw answer, what the scorer read from it, outcome, points).
 
 ## 8. Submission CSV
 
@@ -162,7 +184,7 @@ One CSV file per track:
 
 The file is **rejected** if the header is wrong, a row does not have exactly two columns, an `id` appears twice,
 or an `id` is not a question of the track. Rows of Uyghur questions or of V1 photos of Uyghur culture are
-**ignored** and reported, not rejected. Ids without a row are reported and count as wrong. Check a file before you
+**ignored** and reported, not rejected. Ids without a row are reported and score 0, as an empty answer. Check a file before you
 send it:
 
 ```bash
@@ -174,21 +196,21 @@ validation set.
 
 ## 9. Worked example
 
-Suppose T1 had two subtasks and two languages, with these item scores:
+Suppose T1 had two subtasks and two languages, with these item points:
 
 | | tr | az |
 |---|---|---|
-| T1.1 | 1, 1, 0, 1 → 0.75 | 1, 0 → 0.50 |
-| T1.2 | 0, 1 → 0.50 | 1, 1, 1, 1, 1, 0 → 0.83 |
+| T1.1 | 1, 1, 0, 1 → 0.75 | 1, −1/3 → 0.333 |
+| T1.2 | −1/3, 1 → 0.333 | 1, 1, 1, 1, 1, 0 → 0.833 |
 
 ```
-subtask(T1.1) = (0.75 + 0.50) / 2 = 0.625
-subtask(T1.2) = (0.50 + 0.833) / 2 = 0.667
-T1            = (0.625 + 0.667) / 2 = 0.646
+subtask(T1.1) = (0.75 + 0.333) / 2 = 0.542
+subtask(T1.2) = (0.333 + 0.833) / 2 = 0.583
+T1            = (0.542 + 0.583) / 2 = 0.5625
 ```
 
-The micro average over all 14 items would be 10/14 = 0.714; the scorer does not use it. With T2 = 0.500, the
-Culture Score is (0.646 + 0.500) / 2 = 0.573.
+The micro average over all 14 items would be (10 − 2/3) / 14 = 0.667; the scorer does not use it. With T2 = 0.500, the
+Culture Score is (0.5625 + 0.500) / 2 = 0.531.
 
 For T4, a question with versions in `tr`, `kk` and `uz` that is right in `tr` and `kk` but wrong in `uz` counts 0,
 even though two of its three versions are correct.
