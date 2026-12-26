@@ -155,13 +155,20 @@ def test_two_i_dont_know_options_are_rejected():
 
 def test_prompts_name_the_letters_and_how_to_abstain():
     p = ev.PROMPTS["text"]["en"]
-    assert "(A–E)" in ev.build_prompt(IDK_MCQA) and "(A–E)" in ev.build_prompt({**IDK_MCQA, "task": "V1"})
+    mc_text = ev.build_prompt(IDK_MCQA)
+    mc_vision = ev.build_prompt({**IDK_MCQA, "task": "V1"})
+    assert "(A–E)" in mc_text and "-1/3" in mc_text and "“Bilmiyorum”" in mc_text
+    assert "(A–E)" in mc_vision and "-1/3" in mc_vision and "“Bilmiyorum”" in mc_vision
     item = {**completion("T1", "az"), "abstention_answers": IDK["az"]}
-    assert ev.build_prompt(item, "en") == f"{p['fill']} {p['fill_rule']} If you do not know the answer, write “Bilmirəm”.\n\nq ____."
-    assert "“Bilmirəm”" in ev.build_prompt({**item, "task": "V1"})
+    expected_en = (f"{p['fill']} {p['fill_rule']} Correct answers score +1, wrong answers score -1/3, "
+                   "and writing “Bilmirəm” scores 0. If you are not sure, write only “Bilmirəm”.\n\nq ____.")
+    assert ev.build_prompt(item, "en") == expected_en
+    v_comp = ev.build_prompt({**item, "task": "V1"})
+    assert "“Bilmirəm”" in v_comp and "-1/3" in v_comp
     for block in ev.PROMPTS.values():
         if isinstance(block, dict):
-            assert all("{abstain}" in p["unknown"] for p in block.values())
+            for key in ("unknown", "mc_unknown"):
+                assert all("{abstain}" in lang_p[key] and "{wrong}" in lang_p[key] for lang_p in block.values())
 
 
 # --------------------------------------------------------------------------- prompts
@@ -173,7 +180,7 @@ def mcqa(task, lang="tr", **kw):
 
 def test_every_text_prompt_language_has_every_part():
     keys = set(ev.PROMPTS["text"]["en"])
-    assert {"fill", "fill_rule", "choose", "choose_rule", "read", "passage", "T2", "T3", "T4", "unknown"} <= keys
+    assert {"fill", "fill_rule", "choose", "choose_rule", "read", "passage", "T2", "T3", "T4", "unknown", "mc_unknown"} <= keys
     for lang, p in ev.PROMPTS["text"].items():
         assert set(p) == keys, lang
         assert "(____)" in p["fill"], lang
@@ -200,7 +207,7 @@ def test_text_prompt_adds_task_hint_in_order_and_item_last():
 def test_every_vision_prompt_language_has_every_part():
     assert set(ev.PROMPTS["vision"]) == set(ev.PROMPTS["text"])
     for lang, p in ev.PROMPTS["vision"].items():
-        assert set(p) == {"passage", "question", "mc", "complete", "unknown"}, lang
+        assert set(p) == {"passage", "question", "mc", "mc_unknown", "complete", "unknown"}, lang
 
 
 def test_vision_prompt_uses_item_language_by_default():

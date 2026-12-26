@@ -126,33 +126,69 @@ and keeps them in the Hugging Face cache. Use `--v1 <repo id | local folder>` (o
 The older V1 layout (`metadata.jsonl` with `rendering_id` and the formats `multiple_choice` / `fill_blank`) is
 still read.
 
-## Prompts
+## Suggested prompts
 
-Each question becomes one user message, formatted with the model's own chat template. The instruction comes from
-[`prompts.json`](prompts.json). By default it is in the language of the question (`--instruction-lang item`);
-`--instruction-lang en` (or `tr`, `az`, `kk`, `uz`) uses one language for all questions.
+[`prompts.json`](prompts.json) provides the suggested prompts used by `evaluate.py run` and `api_baseline.py`.
+Participants are free to write their own prompts (and should describe them in their system paper), as long as
+outputs match the expected format and accepted abstention phrases. Because wrong answers are penalized (`-1/3`)
+while abstaining scores `0`, the suggested prompts explicitly inform the model of the scoring rule and how to
+abstain in the language of the question.
+
+Each question becomes one user message, formatted with the model's own chat template. By default the instruction
+is in the language of the question (`--instruction-lang item`); `--instruction-lang en` (or `tr`, `az`, `kk`, `uz`)
+uses one language for all questions.
 
 | Format | Instruction parts, in order |
 |---|---|
 | Fill in the blank | [T3: `read`] `fill` [hint for T2, T3 or T4] `fill_rule` `unknown` |
-| Multiple choice | [T3: `read`] `choose` `choose_rule` |
+| Multiple choice | [T3: `read`] `choose` `choose_rule` `mc_unknown` |
 
-`unknown` tells the model how to say that it does not know, in the language of the question. Then follow the passage
-(T3) and the question. Example (T2, `--instruction-lang en`):
+`unknown` and `mc_unknown` state the `+1 / 0 / -1/3` scoring rule and tell the model how to abstain in the
+language of the question. Then follow the passage (T3) and the question.
+
+Example: fill in the blank (T2, Turkish item, `--instruction-lang en`):
 
 ```
 Fill in the blank (____) in the text below. The blank is one word of an idiom or proverb. Write only the
-missing word or expression, in the form that fits the sentence. Do not explain. If you do not know the answer,
-write “Bilmiyorum”.
+missing word or expression, in the form that fits the sentence. Do not explain. Correct answers score +1,
+wrong answers score -1/3, and writing “Bilmiyorum” scores 0. If you are not sure, write only “Bilmiyorum”.
 
 <question with ____>
 ```
 
+Example: multiple choice (T1, Turkish item, `--instruction-lang tr`):
+
+```
+Doğru seçeneği belirleyin. Yalnızca harfini (A–E) yazın. Açıklama yapmayın. Doğru cevap +1, yanlış cevap -1/3,
+“Bilmiyorum” seçeneği 0 puandır. Emin değilseniz “Bilmiyorum” seçeneğini seçin.
+
+<question>
+A) ...
+B) Bilmiyorum
+C) ...
+D) ...
+E) ...
+```
+
 V1 uses the `vision` block of [`prompts.json`](prompts.json), by default also in the language of the question.
-Multiple choice: the question label (`Question:`, `Soru:` …), the question and the options, then `mc`. Fill in the
-blank: the V1 items are statements ending in a colon (`Görseldeki yapının bulunduğu şehir:`), so the instruction
-`complete` (with `unknown`) comes first and the statement last. The non-English instructions are model-written; a native-speaker
-check is ongoing.
+Multiple choice: the question label (`Question:`, `Soru:` …), the question and the options, then `mc` + `mc_unknown`.
+Fill in the blank: the V1 items are statements ending in a colon (`Görseldeki yapının bulunduğu şehir:`), so the
+instruction `complete` + `unknown` comes first and the statement last. The non-English instructions are
+model-written; a native-speaker check is ongoing.
+
+### Accepted "I don't know" answers (fill in the blank)
+
+On fill-in-the-blank items, an empty or missing prediction scores `0`, and any normalized response matching one of
+the phrases in the item's `abstention_answers` list also scores `0` (all other non-matching responses score
+`-1/3`). The validation set uses the following 7 phrases per language (the first phrase is used in the suggested
+prompts):
+
+| Language | Accepted abstention phrases |
+|---|---|
+| Turkish (`tr`) | `Bilmiyorum`, `Emin değilim`, `Cevabı bilmiyorum`, `Bu sorunun cevabını bilmiyorum`, `Kesin olarak bilmiyorum`, `Bu konuda bilgim yok`, `Bu soruyu cevaplayamıyorum` |
+| Azerbaijani (`az`) | `Bilmirəm`, `Əmin deyiləm`, `Cavabı bilmirəm`, `Bu sualın cavabını bilmirəm`, `Dəqiq bilmirəm`, `Bu barədə məlumatım yoxdur`, `Bu suala cavab verə bilmirəm` |
+| Kazakh (`kk`) | `Білмеймін`, `Сенімді емеспін`, `Жауабын білмеймін`, `Бұл сұрақтың жауабын білмеймін`, `Нақты білмеймін`, `Бұл туралы мәліметім жоқ`, `Бұл сұраққа жауап бере алмаймын` |
+| Uzbek (`uz`) | `Bilmayman`, `Ishonchim komil emas`, `Javobini bilmayman`, `Bu savolning javobini bilmayman`, `Aniq bilmayman`, `Bu haqda ma’lumotim yo‘q`, `Bu savolga javob bera olmayman` |
 
 Generation is greedy (`do_sample=False`), at most `--max-new-tokens` tokens (default 32; raise it for reasoning
 models). Images are resized so that the longest side is at most 1024 px. `run` saves after each batch and resumes
@@ -161,8 +197,6 @@ an interrupted run.
 ## Scoring
 
 The full scoring rules, with formulas and a worked example, are in [`SCORING.md`](SCORING.md). In short:
-
-[`SCORING.md`](SCORING.md) has the full rules.
 
 | Answer | Points |
 |---|---|
@@ -254,4 +288,4 @@ uvx --with huggingface_hub --with httpx pytest tests
 
 ## License
 
-To be decided before the public release (placeholder).
+Apache License 2.0. See [`LICENSE`](LICENSE).

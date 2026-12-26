@@ -289,10 +289,23 @@ def _letters(item):
 
 
 def _unknown(item, prompts):
-    """The sentence that tells the model how to abstain on a completion item, in the item's language ([] if the
-    data does not list abstention answers)."""
+    """The sentence that states the wrong-answer penalty and how to abstain, in the item's language
+    ([] if the data does not list abstention answers)."""
     phrases = item.get("abstention_answers")
-    return [prompts["unknown"].replace("{abstain}", phrases[0])] if phrases else []
+    if not phrases:
+        return []
+    fmt = item["format"]
+    if fmt == "mcqa":
+        ab = abstain_letter(item)
+        if not ab:
+            return []
+        abstain = item["options"][LETTERS.index(ab)]
+        key = "mc_unknown"
+    else:
+        abstain = phrases[0]
+        key = "unknown"
+    wrong = str(_points["wrong"][fmt])
+    return [prompts[key].replace("{abstain}", abstain).replace("{wrong}", wrong)]
 
 
 def build_prompt(item, instruction_lang=ITEM_LANG):
@@ -305,7 +318,7 @@ def build_prompt(item, instruction_lang=ITEM_LANG):
     p = PROMPTS["text"][lang]
     read = [p["read"]] if item["task"] == "T3" else []
     if item["format"] == "mcqa":
-        ins = read + [p["choose"], p["choose_rule"].replace("{letters}", _letters(item))]
+        ins = read + [p["choose"], p["choose_rule"].replace("{letters}", _letters(item))] + _unknown(item, p)
     else:
         ins = read + [p["fill"]] + ([p[item["task"]]] if item["task"] in p else [])
         ins += [p["fill_rule"]] + _unknown(item, p)
@@ -327,7 +340,8 @@ def _vision_prompt(item, instruction_lang):
     if item["format"] == "mcqa":
         q = f"{ins['question']} {item['question'].strip()}\n"
         q += "\n".join(f"{LETTERS[i]}) {o}" for i, o in enumerate(item["options"]))
-        return "\n\n".join(passage + [q, ins["mc"].replace("{letters}", _letters(item))])
+        mc_ins = " ".join([ins["mc"].replace("{letters}", _letters(item))] + _unknown(item, ins))
+        return "\n\n".join(passage + [q, mc_ins])
     # completion (and open): the item is a statement to complete ("Görseldeki yapının bulunduğu şehir:"), so the
     # instruction comes first and the item last, as in T1–T4
     return "\n\n".join([" ".join([ins["complete"]] + _unknown(item, ins))] + passage + [item["question"].strip()])

@@ -74,10 +74,20 @@ choice is C") reads as A. Answer with the letter only, or as `Answer: C`.
 `gold_answer` lists every accepted spelling. After normalization, the answer must be **equal** to one of them.
 Containing an accepted answer is not enough: `Bence Cezve` is wrong when the accepted answer is `Cezve`.
 
-`abstention_answers` lists the accepted ways to say "I don't know" in the language of the question, for example
-`Bilmiyorum`, `Emin değilim`, `Bu konuda bilgim yok`. If the answer is empty or equals one of them (readings 1 and 2
-below), it is an abstention. The same rule applies: `Bilmiyorum, belki Cezve` is wrong, and so is "I don't know" in
-another language. An answer that is neither accepted nor an abstention is wrong.
+`abstention_answers` lists the accepted ways to say "I don't know" in the language of the question. If the answer
+is empty or equals one of them (readings 1 and 2 below), it is an abstention (`0` points). The same exact-match
+rule applies: `Bilmiyorum, belki Cezve` is wrong (`-1/3`), and so is "I don't know" in another language. An answer
+that is neither accepted nor an abstention is wrong.
+
+| Language | Accepted `abstention_answers` in the validation set |
+|---|---|
+| Turkish (`tr`) | `Bilmiyorum`, `Emin değilim`, `Cevabı bilmiyorum`, `Bu sorunun cevabını bilmiyorum`, `Kesin olarak bilmiyorum`, `Bu konuda bilgim yok`, `Bu soruyu cevaplayamıyorum` |
+| Azerbaijani (`az`) | `Bilmirəm`, `Əmin deyiləm`, `Cavabı bilmirəm`, `Bu sualın cavabını bilmirəm`, `Dəqiq bilmirəm`, `Bu barədə məlumatım yoxdur`, `Bu suala cavab verə bilmirəm` |
+| Kazakh (`kk`) | `Білмеймін`, `Сенімді емеспін`, `Жауабын білмеймін`, `Бұл сұрақтың жауабын білмеймін`, `Нақты білмеймін`, `Бұл туралы мәліметім жоқ`, `Бұл сұраққа жауап бере алмаймын` |
+| Uzbek (`uz`) | `Bilmayman`, `Ishonchim komil emas`, `Javobini bilmayman`, `Bu savolning javobini bilmayman`, `Aniq bilmayman`, `Bu haqda ma’lumotim yo‘q`, `Bu savolga javob bera olmayman` |
+
+Suggested prompts that inform the model of the `+1 / 0 / -1/3` scoring rule and the canonical abstention phrase
+(the first phrase in each language above) are in [`prompts.json`](prompts.json).
 
 **Normalization** (applied in this order, to the answer and to every accepted answer):
 
