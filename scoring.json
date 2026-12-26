@@ -1,0 +1,6 @@
+{
+  "_doc": "Points per question. 'wrong' is set separately for multiple choice (mcqa) and fill in the blank (completion). Values are numbers or fractions written as text. abstain = an \"I don't know\" answer, an empty answer or a missing row. T4 is scored by consistency and does not use these points.",
+  "correct": 1,
+  "abstain": 0,
+  "wrong": {"mcqa": "-1/3", "completion": "-1/3"}
+}
