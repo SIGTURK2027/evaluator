@@ -471,3 +471,21 @@ def test_hf_vlm_layout(tmp_path, monkeypatch, sub):
     assert ev.load_gold("unused", "V1") == {"V1-AZ-901-M:tr": {"answer": "C", "answer_text": "c"},
                                             "V1-AZ-901-B:kk": {"answers": ["Testkent", "Test-kent"]}}
     assert ev.v1_file() == os.path.join(root, "VLM", "VLM_validation.json")
+
+
+def test_apply_chat_template_disables_thinking():
+    seen = []
+
+    class ModernTok:
+        def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=True, enable_thinking=True):
+            seen.append((messages, enable_thinking))
+            return "OFF" if not enable_thinking else "ON"
+
+    class LegacyTok:
+        def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=True):
+            return "LEGACY"
+
+    assert ev._apply_chat_template(ModernTok(), [{"role": "user", "content": "hi"}]) == "OFF"
+    assert ev._apply_chat_template(ModernTok(), [{"role": "user", "content": "hi"}], enable_thinking=True) == "ON"
+    assert seen == [([{"role": "user", "content": "hi"}], False), ([{"role": "user", "content": "hi"}], True)]
+    assert ev._apply_chat_template(LegacyTok(), [{"role": "user", "content": "hi"}]) == "LEGACY"

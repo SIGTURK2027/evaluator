@@ -377,19 +377,34 @@ def _greedy(model):
     gc_.do_sample = False
 
 
+def _apply_chat_template(obj, messages, enable_thinking=False):
+    """Apply chat template with thinking disabled by default (matches official evaluation)."""
+    kw = {"tokenize": False, "add_generation_prompt": True}
+    try:
+        return obj.apply_chat_template(messages, enable_thinking=enable_thinking, **kw)
+    except TypeError:
+        return obj.apply_chat_template(messages, **kw)
+
+
 class HFTextModel:
-    """Causal LM from the Hugging Face hub, prompted through its chat template."""
+    """Causal LM (or natively multimodal model in text mode) prompted through its chat template."""
     vision = False
 
-    def __init__(self, model_id, dtype="auto", max_new_tokens=32, batch_size=8, device=None, **load_kwargs):
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+    def __init__(self, model_id, dtype="auto", max_new_tokens=32, batch_size=8, device=None,
+                 enable_thinking=False, **load_kwargs):
+        from transformers import AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
         self.model_id, self.max_new_tokens, self.batch_size = model_id, max_new_tokens, batch_size
+        self.enable_thinking = enable_thinking
         self.device = device or _device()
         self.tok = AutoTokenizer.from_pretrained(model_id)
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
-        self.model = AutoModelForCausalLM.from_pretrained(model_id, **{**_load_kwargs(dtype, self.device), **load_kwargs})
+        kw = {**_load_kwargs(dtype, self.device), **load_kwargs}
+        try:
+            self.model = AutoModelForCausalLM.from_pretrained(model_id, **kw)
+        except ValueError:
+            self.model = AutoModelForImageTextToText.from_pretrained(model_id, **kw)
         if self.device != "cuda":
             self.model.to(self.device)
         self.model.eval()
@@ -397,8 +412,8 @@ class HFTextModel:
 
     def _format(self, prompt):
         if self.tok.chat_template:
-            return self.tok.apply_chat_template([{"role": "user", "content": prompt}],
-                                                tokenize=False, add_generation_prompt=True)
+            return _apply_chat_template(self.tok, [{"role": "user", "content": prompt}],
+                                        enable_thinking=self.enable_thinking)
         return prompt
 
     def generate(self, prompts, images=None):
@@ -413,19 +428,22 @@ class HFTextModel:
 
 
 class HFVisionModel:
-    """Image-text-to-text model (Qwen2.5-VL, Llama-3.2-Vision, Gemma 3, SmolVLM, ...)."""
+    """Image-text-to-text model (Qwen3.5/3.8, Gemma 4, Llama-3.2-Vision, SmolVLM, ...)."""
     vision = True
 
     def __init__(self, model_id, dtype="auto", max_new_tokens=32, batch_size=1, device=None,
-                 max_image_side=1024, **load_kwargs):
+                 max_image_side=1024, enable_thinking=False, **load_kwargs):
         from transformers import AutoModelForImageTextToText, AutoProcessor
         self.model_id, self.max_new_tokens, self.batch_size = model_id, max_new_tokens, batch_size
         self.max_image_side = max_image_side
+        self.enable_thinking = enable_thinking
         self.device = device or _device()
         self.processor = AutoProcessor.from_pretrained(model_id)
         tok = getattr(self.processor, "tokenizer", None)
         if tok is not None:
             tok.padding_side = "left"
+            if tok.pad_token is None and tok.eos_token is not None:
+                tok.pad_token = tok.eos_token
         self.model = AutoModelForImageTextToText.from_pretrained(
             model_id, **{**_load_kwargs(dtype, self.device), **load_kwargs})
         if self.device != "cuda":
@@ -441,9 +459,11 @@ class HFVisionModel:
 
     def generate(self, prompts, images):
         import torch
-        texts = [self.processor.apply_chat_template(
+        texts = [_apply_chat_template(
+            self.processor,
             [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": p}]}],
-            tokenize=False, add_generation_prompt=True) for p in prompts]
+            enable_thinking=self.enable_thinking,
+        ) for p in prompts]
         ims = [self._image(p) for p in images]
         try:
             enc = self.processor(text=texts, images=ims, return_tensors="pt", padding=True)
@@ -813,6 +833,8 @@ def main():
     r.add_argument("--dtype", default="auto", help="auto | bfloat16 | float16 | float32")
     r.add_argument("--batch-size", type=int, default=None, help="default 8 (text) / 1 (vision)")
     r.add_argument("--max-new-tokens", type=int, default=32, help="raise for reasoning models")
+    r.add_argument("--enable-thinking", action="store_true",
+                   help="allow model thinking mode (disabled by default per official evaluation)")
     r.add_argument("--instruction-lang", choices=INSTRUCTION_LANGS, default=ITEM_LANG,
                    help="item = each item's own language (T1–T4 and V1); or one language for all")
     r.add_argument("--limit", type=int, default=None, help="only the first N questions per task")
@@ -830,7 +852,7 @@ def main():
     V1_SOURCE = a.v1
     if a.cmd == "run":
         tasks = a.tasks or [t for t in available_tasks(a.data) if (t in VISION_TASKS) == a.vision]
-        kw = {"dtype": a.dtype, "max_new_tokens": a.max_new_tokens}
+        kw = {"dtype": a.dtype, "max_new_tokens": a.max_new_tokens, "enable_thinking": a.enable_thinking}
         if a.batch_size:
             kw["batch_size"] = a.batch_size
         model = load_model(a.model, vision=a.vision, **kw)
